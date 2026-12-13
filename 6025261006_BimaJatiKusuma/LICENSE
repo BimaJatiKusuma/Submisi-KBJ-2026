@@ -1,0 +1,88 @@
+DUAL LICENSE AGREEMENT — SOURCE CODE AND RESEARCH PAPER
+Copyright (c) 2026 Bima Jati Kusuma (NRP 6025261006)
+Department of Informatics Engineering, Institut Teknologi Sepuluh Nopember (ITS)
+
+This research repository is distributed under two distinct licenses based on
+artifact type:
+
+  1. SOURCE CODE (all files under `src/`):
+     Licensed under the MIT License (Open Source Software, OSI-approved).
+
+  2. RESEARCH PAPER, FIGURES, TABLES, AND DOCUMENTATION (all files under
+     `paper/`, `results/`, `README.md`, and `datasets.md`):
+     Licensed under the Creative Commons Attribution 4.0 International
+     License (CC BY 4.0).
+
+  3. THIRD-PARTY DATASETS AND DEPENDENCIES:
+     The MOT20 dataset referenced in `datasets.md` is not redistributed in this
+     repository and remains subject to its original MOTChallenge academic terms.
+     Third-party Go, Python, and Docker dependencies retain their respective
+     open-source licenses.
+
+================================================================================
+PART 1: SOURCE CODE LICENSE — MIT LICENSE
+(Applies to all source code, scripts, Protobuf definitions, Dockerfiles, and
+configuration files in `src/`)
+================================================================================
+
+MIT License
+
+Copyright (c) 2026 Bima Jati Kusuma
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+PART 2: PAPER & RESEARCH ARTIFACTS LICENSE — CREATIVE COMMONS ATTRIBUTION 4.0
+INTERNATIONAL (CC BY 4.0)
+(Applies to `paper/`, `results/`, `README.md`, and `datasets.md`)
+================================================================================
+
+Creative Commons Attribution 4.0 International Public License (CC BY 4.0)
+
+Copyright (c) 2026 Bima Jati Kusuma
+
+You are free to:
+
+  * Share — copy and redistribute the material in any medium or format for any
+    purpose, even commercially.
+  * Adapt — remix, transform, and build upon the material for any purpose,
+    even commercially.
+
+Under the following terms:
+
+  * Attribution — You must give appropriate credit (Author: Bima Jati Kusuma,
+    Title: "Comparative Study of Offline-First Edge Telemetry Recovery Across
+    MQTT, gRPC, and HTTP REST", Institut Teknologi Sepuluh Nopember, 2026),
+    provide a link to the license, and indicate if changes were made. You may
+    do so in any reasonable manner, but not in any way that suggests the
+    licensor endorses you or your use.
+  * No additional restrictions — You may not apply legal terms or technological
+    measures that legally restrict others from doing anything the license
+    permits.
+
+Notices:
+
+  * You do not have to comply with the license for elements of the material in
+    the public domain or where your use is permitted by an applicable exception
+    or limitation.
+  * No warranties are given. The license may not give you all of the permissions
+    necessary for your intended use.
+
+Full Legal Code:
+https://creativecommons.org/licenses/by/4.0/legalcode

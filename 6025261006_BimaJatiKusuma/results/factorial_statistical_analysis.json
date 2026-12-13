@@ -1,0 +1,3266 @@
+{
+  "total_matrix_runs_verified": 175,
+  "campaigns": {
+    "smoketest": {
+      "regime": "Smoketest (LAN, B=500)",
+      "total_trials": 5,
+      "protocols": {
+        "MQTT_JSON": {
+          "trials": 1,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 0.0629,
+            "sd": 0.0,
+            "cv_pct": 0.0
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 69985.7,
+            "sd": 0.0
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 69985.7,
+            "sd": 0.0
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 2.21,
+          "total_payload_mb_mean": 2.091,
+          "goodput_pct": 94.62,
+          "bytes_per_row_wire_mean": 155.72,
+          "avg_cpu_drain_pct_mean": 37.65,
+          "peak_cpu_pct_mean": 63.11,
+          "peak_ram_mb_mean": 19.86,
+          "micro_latency_ms": {
+            "sql_read": 1.452,
+            "serialize": 0.14,
+            "network_rtt": 0.92,
+            "sql_update": 1.153,
+            "batch_total": 3.681,
+            "io_share_pct": 70.77,
+            "net_share_pct": 24.99
+          }
+        },
+        "MQTT_PROTO": {
+          "trials": 1,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 0.0621,
+            "sd": 0.0,
+            "cv_pct": 0.0
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 70731.3,
+            "sd": 0.0
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 70731.3,
+            "sd": 0.0
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 0.909,
+          "total_payload_mb_mean": 0.845,
+          "goodput_pct": 92.96,
+          "bytes_per_row_wire_mean": 64.04,
+          "avg_cpu_drain_pct_mean": 36.55,
+          "peak_cpu_pct_mean": 62.07,
+          "peak_ram_mb_mean": 20.27,
+          "micro_latency_ms": {
+            "sql_read": 1.475,
+            "serialize": 0.054,
+            "network_rtt": 0.885,
+            "sql_update": 1.168,
+            "batch_total": 3.598,
+            "io_share_pct": 73.46,
+            "net_share_pct": 24.6
+          }
+        },
+        "REST_JSON": {
+          "trials": 1,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 0.077,
+            "sd": 0.0,
+            "cv_pct": 0.0
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 57281.9,
+            "sd": 0.0
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 57281.9,
+            "sd": 0.0
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 2.255,
+          "total_payload_mb_mean": 2.091,
+          "goodput_pct": 92.73,
+          "bytes_per_row_wire_mean": 158.92,
+          "avg_cpu_drain_pct_mean": 37.97,
+          "peak_cpu_pct_mean": 63.36,
+          "peak_ram_mb_mean": 20.32,
+          "micro_latency_ms": {
+            "sql_read": 1.541,
+            "serialize": 0.147,
+            "network_rtt": 1.457,
+            "sql_update": 1.053,
+            "batch_total": 4.246,
+            "io_share_pct": 61.09,
+            "net_share_pct": 34.31
+          }
+        },
+        "REST_PROTO": {
+          "trials": 1,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 0.063,
+            "sd": 0.0,
+            "cv_pct": 0.0
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 69725.4,
+            "sd": 0.0
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 69725.4,
+            "sd": 0.0
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 0.954,
+          "total_payload_mb_mean": 0.845,
+          "goodput_pct": 88.57,
+          "bytes_per_row_wire_mean": 67.22,
+          "avg_cpu_drain_pct_mean": 36.05,
+          "peak_cpu_pct_mean": 60.33,
+          "peak_ram_mb_mean": 20.56,
+          "micro_latency_ms": {
+            "sql_read": 1.55,
+            "serialize": 0.053,
+            "network_rtt": 1.128,
+            "sql_update": 1.134,
+            "batch_total": 3.912,
+            "io_share_pct": 68.61,
+            "net_share_pct": 28.83
+          }
+        },
+        "GRPC_PROTO": {
+          "trials": 1,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 0.0629,
+            "sd": 0.0,
+            "cv_pct": 0.0
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 69941.2,
+            "sd": 0.0
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 69941.2,
+            "sd": 0.0
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 0.908,
+          "total_payload_mb_mean": 0.845,
+          "goodput_pct": 93.06,
+          "bytes_per_row_wire_mean": 64.02,
+          "avg_cpu_drain_pct_mean": 27.97,
+          "peak_cpu_pct_mean": 52.61,
+          "peak_ram_mb_mean": 21.55,
+          "micro_latency_ms": {
+            "sql_read": 1.575,
+            "serialize": 0.027,
+            "network_rtt": 1.041,
+            "sql_update": 1.131,
+            "batch_total": 3.787,
+            "io_share_pct": 71.45,
+            "net_share_pct": 27.49
+          }
+        }
+      },
+      "comparisons": {
+        "MQTT_JSON_vs_MQTT_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 0.0629,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.0621,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -1.27,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 69985.7,
+            "group_a_sd": 0.0,
+            "group_b_mean": 70731.3,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 1.07,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 1.0
+          },
+          "total_wire_mb": {
+            "group_a_mean": 2.21,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.909,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -58.87,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.14,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.054,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -61.43,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.92,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.885,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -3.8,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          }
+        },
+        "REST_JSON_vs_REST_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 0.077,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.063,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -18.18,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 57281.9,
+            "group_a_sd": 0.0,
+            "group_b_mean": 69725.4,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 21.72,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 1.0
+          },
+          "total_wire_mb": {
+            "group_a_mean": 2.255,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.954,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -57.69,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.147,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.053,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -63.95,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 1.457,
+            "group_a_sd": 0.0,
+            "group_b_mean": 1.128,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -22.58,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          }
+        },
+        "MQTT_JSON_vs_GRPC_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 0.0629,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.0629,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 0.0,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 0.0
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 69985.7,
+            "group_a_sd": 0.0,
+            "group_b_mean": 69941.2,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -0.06,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "total_wire_mb": {
+            "group_a_mean": 2.21,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.908,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -58.91,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.14,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.027,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -80.71,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.92,
+            "group_a_sd": 0.0,
+            "group_b_mean": 1.041,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 13.15,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 1.0
+          }
+        },
+        "MQTT_PROTO_vs_GRPC_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 0.0621,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.0629,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 1.29,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 1.0
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 70731.3,
+            "group_a_sd": 0.0,
+            "group_b_mean": 69941.2,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -1.12,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "total_wire_mb": {
+            "group_a_mean": 0.909,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.908,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -0.11,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.054,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.027,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -50.0,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.885,
+            "group_a_sd": 0.0,
+            "group_b_mean": 1.041,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 17.63,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 1.0
+          }
+        },
+        "REST_PROTO_vs_GRPC_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 0.063,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.0629,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -0.16,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 69725.4,
+            "group_a_sd": 0.0,
+            "group_b_mean": 69941.2,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": 0.31,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 1.0
+          },
+          "total_wire_mb": {
+            "group_a_mean": 0.954,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.908,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -4.82,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.053,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.027,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -49.06,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 1.128,
+            "group_a_sd": 0.0,
+            "group_b_mean": 1.041,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -7.71,
+            "welch_t": 0.0,
+            "welch_p": 1.0,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -1.0
+          }
+        },
+        "POOLED_JSON_vs_PROTOBUF": {
+          "recovery_latency_s": {
+            "group_a_mean": 0.0699,
+            "group_a_sd": 0.01,
+            "group_b_mean": 0.0627,
+            "group_b_sd": 0.0005,
+            "diff_b_vs_a_pct": -10.41,
+            "welch_t": 1.0323,
+            "welch_p": 0.489454,
+            "mannwhitney_p": 0.553617,
+            "cliffs_delta": -0.5
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 63633.8,
+            "group_a_sd": 8982.9431,
+            "group_b_mean": 70132.6333,
+            "group_b_sd": 529.5694,
+            "diff_b_vs_a_pct": 10.21,
+            "welch_t": -1.0219,
+            "welch_p": 0.492467,
+            "mannwhitney_p": 0.8,
+            "cliffs_delta": 0.3333
+          },
+          "bytes_per_row_wire": {
+            "group_a_mean": 157.32,
+            "group_a_sd": 2.2627,
+            "group_b_mean": 65.0933,
+            "group_b_sd": 1.8418,
+            "diff_b_vs_a_pct": -58.62,
+            "welch_t": 48.0067,
+            "welch_p": 0.000611593,
+            "mannwhitney_p": 0.2,
+            "cliffs_delta": -1.0
+          }
+        }
+      }
+    },
+    "batch_ablation": {
+      "LAN": {
+        "total_trials": 40,
+        "by_batch_size": {
+          "100": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 2.2617,
+              "drain_throughput_rps_mean": 53475.8,
+              "peak_cpu_pct_mean": 94.31,
+              "avg_cpu_drain_pct_mean": 79.85,
+              "total_wire_mb_mean": 48.305
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 2.2697,
+              "drain_throughput_rps_mean": 53160.3,
+              "peak_cpu_pct_mean": 94.42,
+              "avg_cpu_drain_pct_mean": 76.75,
+              "total_wire_mb_mean": 20.151
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 2.9877,
+              "drain_throughput_rps_mean": 40843.6,
+              "peak_cpu_pct_mean": 84.3,
+              "avg_cpu_drain_pct_mean": 68.5,
+              "total_wire_mb_mean": 49.382
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 2.612,
+              "drain_throughput_rps_mean": 46511.4,
+              "peak_cpu_pct_mean": 89.64,
+              "avg_cpu_drain_pct_mean": 70.02,
+              "total_wire_mb_mean": 21.361
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 2.2769,
+              "drain_throughput_rps_mean": 52974.6,
+              "peak_cpu_pct_mean": 94.44,
+              "avg_cpu_drain_pct_mean": 75.16,
+              "total_wire_mb_mean": 20.093
+            }
+          },
+          "500": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 1.7603,
+              "drain_throughput_rps_mean": 67981.2,
+              "peak_cpu_pct_mean": 95.73,
+              "avg_cpu_drain_pct_mean": 82.81,
+              "total_wire_mb_mean": 47.93
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 1.697,
+              "drain_throughput_rps_mean": 70406.4,
+              "peak_cpu_pct_mean": 96.68,
+              "avg_cpu_drain_pct_mean": 83.28,
+              "total_wire_mb_mean": 19.831
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 2.0937,
+              "drain_throughput_rps_mean": 57430.5,
+              "peak_cpu_pct_mean": 84.89,
+              "avg_cpu_drain_pct_mean": 74.78,
+              "total_wire_mb_mean": 48.608
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 1.7273,
+              "drain_throughput_rps_mean": 69283.9,
+              "peak_cpu_pct_mean": 93.66,
+              "avg_cpu_drain_pct_mean": 81.38,
+              "total_wire_mb_mean": 20.669
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 1.7452,
+              "drain_throughput_rps_mean": 68555.9,
+              "peak_cpu_pct_mean": 94.22,
+              "avg_cpu_drain_pct_mean": 80.66,
+              "total_wire_mb_mean": 19.992
+            }
+          },
+          "1000": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 1.6858,
+              "drain_throughput_rps_mean": 70885.7,
+              "peak_cpu_pct_mean": 97.31,
+              "avg_cpu_drain_pct_mean": 87.87,
+              "total_wire_mb_mean": 47.902
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 1.5757,
+              "drain_throughput_rps_mean": 75664.2,
+              "peak_cpu_pct_mean": 98.42,
+              "avg_cpu_drain_pct_mean": 87.78,
+              "total_wire_mb_mean": 19.98
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 1.9401,
+              "drain_throughput_rps_mean": 61848.4,
+              "peak_cpu_pct_mean": 86.67,
+              "avg_cpu_drain_pct_mean": 75.75,
+              "total_wire_mb_mean": 48.55
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 1.6154,
+              "drain_throughput_rps_mean": 73877.7,
+              "peak_cpu_pct_mean": 96.51,
+              "avg_cpu_drain_pct_mean": 82.88,
+              "total_wire_mb_mean": 20.617
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 1.5888,
+              "drain_throughput_rps_mean": 75111.4,
+              "peak_cpu_pct_mean": 96.94,
+              "avg_cpu_drain_pct_mean": 84.82,
+              "total_wire_mb_mean": 19.972
+            }
+          },
+          "2000": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 1.6379,
+              "drain_throughput_rps_mean": 72911.6,
+              "peak_cpu_pct_mean": 99.07,
+              "avg_cpu_drain_pct_mean": 86.17,
+              "total_wire_mb_mean": 47.89
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 1.5417,
+              "drain_throughput_rps_mean": 77335.0,
+              "peak_cpu_pct_mean": 99.97,
+              "avg_cpu_drain_pct_mean": 86.14,
+              "total_wire_mb_mean": 19.968
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 1.8849,
+              "drain_throughput_rps_mean": 63655.7,
+              "peak_cpu_pct_mean": 88.66,
+              "avg_cpu_drain_pct_mean": 77.2,
+              "total_wire_mb_mean": 48.525
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 1.5902,
+              "drain_throughput_rps_mean": 74991.7,
+              "peak_cpu_pct_mean": 97.15,
+              "avg_cpu_drain_pct_mean": 83.04,
+              "total_wire_mb_mean": 20.591
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 1.6353,
+              "drain_throughput_rps_mean": 72985.5,
+              "peak_cpu_pct_mean": 96.82,
+              "avg_cpu_drain_pct_mean": 83.98,
+              "total_wire_mb_mean": 19.802
+            }
+          }
+        }
+      },
+      "WAN_4G": {
+        "total_trials": 40,
+        "by_batch_size": {
+          "100": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 37.4129,
+              "drain_throughput_rps_mean": 5102.1,
+              "peak_cpu_pct_mean": 25.92,
+              "avg_cpu_drain_pct_mean": 20.77,
+              "total_wire_mb_mean": 48.261
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 37.3001,
+              "drain_throughput_rps_mean": 5110.3,
+              "peak_cpu_pct_mean": 25.3,
+              "avg_cpu_drain_pct_mean": 20.2,
+              "total_wire_mb_mean": 20.27
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 43.2139,
+              "drain_throughput_rps_mean": 4684.2,
+              "peak_cpu_pct_mean": 23.61,
+              "avg_cpu_drain_pct_mean": 19.2,
+              "total_wire_mb_mean": 49.147
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 39.6352,
+              "drain_throughput_rps_mean": 4927.5,
+              "peak_cpu_pct_mean": 24.66,
+              "avg_cpu_drain_pct_mean": 19.7,
+              "total_wire_mb_mean": 21.243
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 37.6373,
+              "drain_throughput_rps_mean": 5082.9,
+              "peak_cpu_pct_mean": 25.89,
+              "avg_cpu_drain_pct_mean": 20.59,
+              "total_wire_mb_mean": 20.257
+            }
+          },
+          "500": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 12.5173,
+              "drain_throughput_rps_mean": 11278.5,
+              "peak_cpu_pct_mean": 37.83,
+              "avg_cpu_drain_pct_mean": 28.32,
+              "total_wire_mb_mean": 47.883
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 8.0181,
+              "drain_throughput_rps_mean": 16522.5,
+              "peak_cpu_pct_mean": 47.58,
+              "avg_cpu_drain_pct_mean": 40.91,
+              "total_wire_mb_mean": 19.981
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 13.0444,
+              "drain_throughput_rps_mean": 10897.1,
+              "peak_cpu_pct_mean": 33.12,
+              "avg_cpu_drain_pct_mean": 24.86,
+              "total_wire_mb_mean": 48.504
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 7.5427,
+              "drain_throughput_rps_mean": 17392.8,
+              "peak_cpu_pct_mean": 47.73,
+              "avg_cpu_drain_pct_mean": 41.35,
+              "total_wire_mb_mean": 20.427
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 7.5298,
+              "drain_throughput_rps_mean": 17416.2,
+              "peak_cpu_pct_mean": 48.61,
+              "avg_cpu_drain_pct_mean": 41.39,
+              "total_wire_mb_mean": 19.976
+            }
+          },
+          "1000": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 11.4667,
+              "drain_throughput_rps_mean": 12124.0,
+              "peak_cpu_pct_mean": 39.01,
+              "avg_cpu_drain_pct_mean": 23.93,
+              "total_wire_mb_mean": 47.695
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 5.8335,
+              "drain_throughput_rps_mean": 21898.3,
+              "peak_cpu_pct_mean": 49.88,
+              "avg_cpu_drain_pct_mean": 41.34,
+              "total_wire_mb_mean": 19.963
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 11.9066,
+              "drain_throughput_rps_mean": 11746.0,
+              "peak_cpu_pct_mean": 33.15,
+              "avg_cpu_drain_pct_mean": 20.44,
+              "total_wire_mb_mean": 48.242
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 5.8074,
+              "drain_throughput_rps_mean": 21992.4,
+              "peak_cpu_pct_mean": 48.72,
+              "avg_cpu_drain_pct_mean": 40.2,
+              "total_wire_mb_mean": 20.577
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 5.7903,
+              "drain_throughput_rps_mean": 22049.5,
+              "peak_cpu_pct_mean": 50.55,
+              "avg_cpu_drain_pct_mean": 41.03,
+              "total_wire_mb_mean": 19.757
+            }
+          },
+          "2000": {
+            "MQTT_JSON": {
+              "recovery_latency_s_mean": 10.7251,
+              "drain_throughput_rps_mean": 12829.6,
+              "peak_cpu_pct_mean": 38.02,
+              "avg_cpu_drain_pct_mean": 20.07,
+              "total_wire_mb_mean": 47.844
+            },
+            "MQTT_PROTO": {
+              "recovery_latency_s_mean": 5.2756,
+              "drain_throughput_rps_mean": 24004.2,
+              "peak_cpu_pct_mean": 50.92,
+              "avg_cpu_drain_pct_mean": 37.42,
+              "total_wire_mb_mean": 19.953
+            },
+            "REST_JSON": {
+              "recovery_latency_s_mean": 11.0296,
+              "drain_throughput_rps_mean": 12520.4,
+              "peak_cpu_pct_mean": 34.6,
+              "avg_cpu_drain_pct_mean": 17.57,
+              "total_wire_mb_mean": 48.422
+            },
+            "REST_PROTO": {
+              "recovery_latency_s_mean": 5.2977,
+              "drain_throughput_rps_mean": 23911.2,
+              "peak_cpu_pct_mean": 49.36,
+              "avg_cpu_drain_pct_mean": 36.88,
+              "total_wire_mb_mean": 20.364
+            },
+            "GRPC_PROTO": {
+              "recovery_latency_s_mean": 5.2796,
+              "drain_throughput_rps_mean": 23980.5,
+              "peak_cpu_pct_mean": 50.45,
+              "avg_cpu_drain_pct_mean": 37.25,
+              "total_wire_mb_mean": 19.946
+            }
+          }
+        }
+      }
+    },
+    "baseline_lan": {
+      "regime": "LAN Main (Uncapped, B=500, N=3)",
+      "total_trials": 15,
+      "protocols": {
+        "MQTT_JSON": {
+          "trials": 3,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 13.1668,
+            "sd": 0.3254,
+            "cv_pct": 2.47
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 64386.5,
+            "sd": 1525.15
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 64386.5,
+            "sd": 1525.15
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 234.407,
+          "total_payload_mb_mean": 223.128,
+          "goodput_pct": 95.19,
+          "bytes_per_row_wire_mean": 157.74,
+          "avg_cpu_drain_pct_mean": 88.83,
+          "peak_cpu_pct_mean": 97.17,
+          "peak_ram_mb_mean": 24.093,
+          "micro_latency_ms": {
+            "sql_read": 2.094,
+            "serialize": 0.218,
+            "network_rtt": 0.868,
+            "sql_update": 1.889,
+            "batch_total": 5.083,
+            "io_share_pct": 78.35,
+            "net_share_pct": 17.07
+          }
+        },
+        "MQTT_PROTO": {
+          "trials": 3,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 12.8036,
+            "sd": 0.2814,
+            "cv_pct": 2.2
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 66114.93,
+            "sd": 1372.81
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 66114.93,
+            "sd": 1372.81
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 97.161,
+          "total_payload_mb_mean": 91.798,
+          "goodput_pct": 94.48,
+          "bytes_per_row_wire_mean": 65.38,
+          "avg_cpu_drain_pct_mean": 87.65,
+          "peak_cpu_pct_mean": 96.92,
+          "peak_ram_mb_mean": 24.85,
+          "micro_latency_ms": {
+            "sql_read": 2.098,
+            "serialize": 0.074,
+            "network_rtt": 0.817,
+            "sql_update": 1.904,
+            "batch_total": 4.907,
+            "io_share_pct": 81.54,
+            "net_share_pct": 16.64
+          }
+        },
+        "REST_JSON": {
+          "trials": 3,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 15.5277,
+            "sd": 0.3131,
+            "cv_pct": 2.02
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 55091.3,
+            "sd": 1057.31
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 55091.3,
+            "sd": 1057.31
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 236.648,
+          "total_payload_mb_mean": 223.125,
+          "goodput_pct": 94.29,
+          "bytes_per_row_wire_mean": 159.25,
+          "avg_cpu_drain_pct_mean": 79.49,
+          "peak_cpu_pct_mean": 85.39,
+          "peak_ram_mb_mean": 24.503,
+          "micro_latency_ms": {
+            "sql_read": 2.207,
+            "serialize": 0.228,
+            "network_rtt": 1.536,
+            "sql_update": 1.815,
+            "batch_total": 5.827,
+            "io_share_pct": 69.03,
+            "net_share_pct": 26.35
+          }
+        },
+        "REST_PROTO": {
+          "trials": 3,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 13.2488,
+            "sd": 0.0368,
+            "cv_pct": 0.28
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 63988.27,
+            "sd": 173.39
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 63988.27,
+            "sd": 173.39
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 99.881,
+          "total_payload_mb_mean": 92.293,
+          "goodput_pct": 92.4,
+          "bytes_per_row_wire_mean": 67.21,
+          "avg_cpu_drain_pct_mean": 85.91,
+          "peak_cpu_pct_mean": 94.73,
+          "peak_ram_mb_mean": 25.22,
+          "micro_latency_ms": {
+            "sql_read": 2.149,
+            "serialize": 0.072,
+            "network_rtt": 0.99,
+            "sql_update": 1.866,
+            "batch_total": 5.119,
+            "io_share_pct": 78.45,
+            "net_share_pct": 19.33
+          }
+        },
+        "GRPC_PROTO": {
+          "trials": 3,
+          "recovery_success_pct": 100.0,
+          "recovery_latency_s": {
+            "mean": 13.1153,
+            "sd": 0.3449,
+            "cv_pct": 2.63
+          },
+          "csv_drain_throughput_rps": {
+            "mean": 64629.4,
+            "sd": 1602.3
+          },
+          "effective_p3_sync_rate_rps": {
+            "mean": 64629.4,
+            "sd": 1602.3
+          },
+          "final_pending_rows_mean": 0.0,
+          "total_wire_mb_mean": 97.134,
+          "total_payload_mb_mean": 91.798,
+          "goodput_pct": 94.51,
+          "bytes_per_row_wire_mean": 65.36,
+          "avg_cpu_drain_pct_mean": 86.08,
+          "peak_cpu_pct_mean": 94.33,
+          "peak_ram_mb_mean": 25.947,
+          "micro_latency_ms": {
+            "sql_read": 2.186,
+            "serialize": 0.033,
+            "network_rtt": 0.973,
+            "sql_update": 1.893,
+            "batch_total": 5.098,
+            "io_share_pct": 80.02,
+            "net_share_pct": 19.09
+          }
+        }
+      },
+      "comparisons": {
+        "MQTT_JSON_vs_MQTT_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 13.1668,
+            "group_a_sd": 0.3254,
+            "group_b_mean": 12.8036,
+            "group_b_sd": 0.2814,
+            "diff_b_vs_a_pct": -2.76,
+            "welch_t": 1.4624,
+            "welch_p": 0.218869,
+            "mannwhitney_p": 0.2,
+            "cliffs_delta": -0.7778
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 64386.5,
+            "group_a_sd": 1525.1472,
+            "group_b_mean": 66114.9333,
+            "group_b_sd": 1372.8091,
+            "diff_b_vs_a_pct": 2.68,
+            "welch_t": -1.4589,
+            "welch_p": 0.219098,
+            "mannwhitney_p": 0.2,
+            "cliffs_delta": 0.7778
+          },
+          "total_wire_mb": {
+            "group_a_mean": 234.4067,
+            "group_a_sd": 0.0012,
+            "group_b_mean": 97.1607,
+            "group_b_sd": 0.8917,
+            "diff_b_vs_a_pct": -58.55,
+            "welch_t": 266.5831,
+            "welch_p": 1.40706e-05,
+            "mannwhitney_p": 0.0765225,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.218,
+            "group_a_sd": 0.0046,
+            "group_b_mean": 0.0743,
+            "group_b_sd": 0.0006,
+            "diff_b_vs_a_pct": -65.9,
+            "welch_t": 53.875,
+            "welch_p": 0.000278853,
+            "mannwhitney_p": 0.0765225,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.8677,
+            "group_a_sd": 0.0084,
+            "group_b_mean": 0.8167,
+            "group_b_sd": 0.0049,
+            "diff_b_vs_a_pct": -5.88,
+            "welch_t": 9.0789,
+            "welch_p": 0.00207485,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": -1.0
+          }
+        },
+        "REST_JSON_vs_REST_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 15.5277,
+            "group_a_sd": 0.3131,
+            "group_b_mean": 13.2488,
+            "group_b_sd": 0.0368,
+            "diff_b_vs_a_pct": -14.68,
+            "welch_t": 12.5214,
+            "welch_p": 0.00569604,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": -1.0
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 55091.3,
+            "group_a_sd": 1057.3146,
+            "group_b_mean": 63988.2667,
+            "group_b_sd": 173.3899,
+            "diff_b_vs_a_pct": 16.15,
+            "welch_t": -14.3825,
+            "welch_p": 0.0038695,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": 1.0
+          },
+          "total_wire_mb": {
+            "group_a_mean": 236.6483,
+            "group_a_sd": 0.0023,
+            "group_b_mean": 99.8807,
+            "group_b_sd": 0.0006,
+            "diff_b_vs_a_pct": -57.79,
+            "welch_t": 99513.0946,
+            "welch_p": 6.83054e-12,
+            "mannwhitney_p": 0.0721982,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.2277,
+            "group_a_sd": 0.0006,
+            "group_b_mean": 0.072,
+            "group_b_sd": 0.0,
+            "diff_b_vs_a_pct": -68.37,
+            "welch_t": 467.0,
+            "welch_p": 4.58525e-06,
+            "mannwhitney_p": 0.0593464,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 1.5357,
+            "group_a_sd": 0.0021,
+            "group_b_mean": 0.9897,
+            "group_b_sd": 0.0015,
+            "diff_b_vs_a_pct": -35.55,
+            "welch_t": 366.2679,
+            "welch_p": 1.65176e-09,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": -1.0
+          }
+        },
+        "MQTT_JSON_vs_GRPC_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 13.1668,
+            "group_a_sd": 0.3254,
+            "group_b_mean": 13.1153,
+            "group_b_sd": 0.3449,
+            "diff_b_vs_a_pct": -0.39,
+            "welch_t": 0.1881,
+            "welch_p": 0.859954,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": 0.1111
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 64386.5,
+            "group_a_sd": 1525.1472,
+            "group_b_mean": 64629.4,
+            "group_b_sd": 1602.2971,
+            "diff_b_vs_a_pct": 0.38,
+            "welch_t": -0.1902,
+            "welch_p": 0.858446,
+            "mannwhitney_p": 1.0,
+            "cliffs_delta": -0.1111
+          },
+          "total_wire_mb": {
+            "group_a_mean": 234.4067,
+            "group_a_sd": 0.0012,
+            "group_b_mean": 97.134,
+            "group_b_sd": 0.892,
+            "diff_b_vs_a_pct": -58.56,
+            "welch_t": 266.5485,
+            "welch_p": 1.40742e-05,
+            "mannwhitney_p": 0.0765225,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.218,
+            "group_a_sd": 0.0046,
+            "group_b_mean": 0.0333,
+            "group_b_sd": 0.0006,
+            "diff_b_vs_a_pct": -84.71,
+            "welch_t": 69.25,
+            "welch_p": 0.000166144,
+            "mannwhitney_p": 0.0765225,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.8677,
+            "group_a_sd": 0.0084,
+            "group_b_mean": 0.9733,
+            "group_b_sd": 0.0081,
+            "diff_b_vs_a_pct": 12.18,
+            "welch_t": -15.6555,
+            "welch_p": 9.77826e-05,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": 1.0
+          }
+        },
+        "MQTT_PROTO_vs_GRPC_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 12.8036,
+            "group_a_sd": 0.2814,
+            "group_b_mean": 13.1153,
+            "group_b_sd": 0.3449,
+            "diff_b_vs_a_pct": 2.43,
+            "welch_t": -1.2129,
+            "welch_p": 0.294362,
+            "mannwhitney_p": 0.4,
+            "cliffs_delta": 0.5556
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 66114.9333,
+            "group_a_sd": 1372.8091,
+            "group_b_mean": 64629.4,
+            "group_b_sd": 1602.2971,
+            "diff_b_vs_a_pct": -2.25,
+            "welch_t": 1.2195,
+            "welch_p": 0.291114,
+            "mannwhitney_p": 0.4,
+            "cliffs_delta": -0.5556
+          },
+          "total_wire_mb": {
+            "group_a_mean": 97.1607,
+            "group_a_sd": 0.8917,
+            "group_b_mean": 97.134,
+            "group_b_sd": 0.892,
+            "diff_b_vs_a_pct": -0.03,
+            "welch_t": 0.0366,
+            "welch_p": 0.972543,
+            "mannwhitney_p": 0.4,
+            "cliffs_delta": -0.5556
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.0743,
+            "group_a_sd": 0.0006,
+            "group_b_mean": 0.0333,
+            "group_b_sd": 0.0006,
+            "diff_b_vs_a_pct": -55.16,
+            "welch_t": 86.9741,
+            "welch_p": 1.04763e-07,
+            "mannwhitney_p": 0.0721982,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.8167,
+            "group_a_sd": 0.0049,
+            "group_b_mean": 0.9733,
+            "group_b_sd": 0.0081,
+            "diff_b_vs_a_pct": 19.18,
+            "welch_t": -28.4979,
+            "welch_p": 4.67186e-05,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": 1.0
+          }
+        },
+        "REST_PROTO_vs_GRPC_PROTO": {
+          "recovery_latency_s": {
+            "group_a_mean": 13.2488,
+            "group_a_sd": 0.0368,
+            "group_b_mean": 13.1153,
+            "group_b_sd": 0.3449,
+            "diff_b_vs_a_pct": -1.01,
+            "welch_t": 0.6664,
+            "welch_p": 0.572411,
+            "mannwhitney_p": 0.7,
+            "cliffs_delta": -0.3333
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 63988.2667,
+            "group_a_sd": 173.3899,
+            "group_b_mean": 64629.4,
+            "group_b_sd": 1602.2971,
+            "diff_b_vs_a_pct": 1.0,
+            "welch_t": -0.689,
+            "welch_p": 0.560579,
+            "mannwhitney_p": 0.7,
+            "cliffs_delta": 0.3333
+          },
+          "total_wire_mb": {
+            "group_a_mean": 99.8807,
+            "group_a_sd": 0.0006,
+            "group_b_mean": 97.134,
+            "group_b_sd": 0.892,
+            "diff_b_vs_a_pct": -2.75,
+            "welch_t": 5.3333,
+            "welch_p": 0.0334046,
+            "mannwhitney_p": 0.0765225,
+            "cliffs_delta": -1.0
+          },
+          "avg_serialize_ms": {
+            "group_a_mean": 0.072,
+            "group_a_sd": 0.0,
+            "group_b_mean": 0.0333,
+            "group_b_sd": 0.0006,
+            "diff_b_vs_a_pct": -53.7,
+            "welch_t": 116.0,
+            "welch_p": 7.4308e-05,
+            "mannwhitney_p": 0.0593464,
+            "cliffs_delta": -1.0
+          },
+          "avg_network_rtt_ms": {
+            "group_a_mean": 0.9897,
+            "group_a_sd": 0.0015,
+            "group_b_mean": 0.9733,
+            "group_b_sd": 0.0081,
+            "diff_b_vs_a_pct": -1.65,
+            "welch_t": 3.414,
+            "welch_p": 0.0691715,
+            "mannwhitney_p": 0.1,
+            "cliffs_delta": -1.0
+          }
+        },
+        "POOLED_JSON_vs_PROTOBUF": {
+          "recovery_latency_s": {
+            "group_a_mean": 14.3473,
+            "group_a_sd": 1.3242,
+            "group_b_mean": 13.0559,
+            "group_b_sd": 0.2983,
+            "diff_b_vs_a_pct": -9.0,
+            "welch_t": 2.3492,
+            "welch_p": 0.0623561,
+            "mannwhitney_p": 0.035964,
+            "cliffs_delta": -0.6667
+          },
+          "effective_p3_sync_rate": {
+            "group_a_mean": 59738.9,
+            "group_a_sd": 5224.7314,
+            "group_b_mean": 64910.8667,
+            "group_b_sd": 1418.8297,
+            "diff_b_vs_a_pct": 8.66,
+            "welch_t": -2.3673,
+            "welch_p": 0.0595855,
+            "mannwhitney_p": 0.035964,
+            "cliffs_delta": 0.6667
+          },
+          "bytes_per_row_wire": {
+            "group_a_mean": 158.495,
+            "group_a_sd": 0.8271,
+            "group_b_mean": 65.9856,
+            "group_b_sd": 1.0118,
+            "diff_b_vs_a_pct": -58.37,
+            "welch_t": 193.8473,
+            "welch_p": 8.18074e-23,
+            "mannwhitney_p": 0.00156238,
+            "cliffs_delta": -1.0
+          }
+        },
+        "PROTOBUF_TRANSPORTS_ANOVA": {
+          "throughput_F": 2.3897,
+          "throughput_p": 0.172449,
+          "latency_F": 2.3546,
+          "latency_p": 0.175869
+        }
+      }
+    },
+    "wan_spectrum": {
+      "4G_LTE": {
+        "regime": "WAN 4G_LTE (B=500, N=3)",
+        "total_trials": 15,
+        "protocols": {
+          "MQTT_JSON": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 40.3648,
+              "sd": 0.4727,
+              "cv_pct": 1.17
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 10661.93,
+              "sd": 85.38
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 10661.93,
+              "sd": 85.38
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 152.757,
+            "total_payload_mb_mean": 145.588,
+            "goodput_pct": 95.31,
+            "bytes_per_row_wire_mean": 156.8,
+            "avg_cpu_drain_pct_mean": 28.29,
+            "peak_cpu_pct_mean": 38.47,
+            "peak_ram_mb_mean": 23.12,
+            "micro_latency_ms": {
+              "sql_read": 3.108,
+              "serialize": 0.311,
+              "network_rtt": 19.43,
+              "sql_update": 3.508,
+              "batch_total": 26.374,
+              "io_share_pct": 25.09,
+              "net_share_pct": 73.67
+            }
+          },
+          "MQTT_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 21.301,
+              "sd": 0.1036,
+              "cv_pct": 0.49
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 17151.2,
+              "sd": 65.17
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 17151.2,
+              "sd": 65.17
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 63.868,
+            "total_payload_mb_mean": 60.48,
+            "goodput_pct": 94.69,
+            "bytes_per_row_wire_mean": 65.56,
+            "avg_cpu_drain_pct_mean": 42.14,
+            "peak_cpu_pct_mean": 48.47,
+            "peak_ram_mb_mean": 23.767,
+            "micro_latency_ms": {
+              "sql_read": 3.051,
+              "serialize": 0.099,
+              "network_rtt": 15.792,
+              "sql_update": 3.489,
+              "batch_total": 22.448,
+              "io_share_pct": 29.14,
+              "net_share_pct": 70.35
+            }
+          },
+          "REST_JSON": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 43.2324,
+              "sd": 0.0333,
+              "cv_pct": 0.08
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 10178.93,
+              "sd": 7.04
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 10178.93,
+              "sd": 7.04
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 153.859,
+            "total_payload_mb_mean": 145.584,
+            "goodput_pct": 94.62,
+            "bytes_per_row_wire_mean": 157.93,
+            "avg_cpu_drain_pct_mean": 25.19,
+            "peak_cpu_pct_mean": 34.12,
+            "peak_ram_mb_mean": 23.233,
+            "micro_latency_ms": {
+              "sql_read": 3.072,
+              "serialize": 0.316,
+              "network_rtt": 20.827,
+              "sql_update": 3.267,
+              "batch_total": 27.531,
+              "io_share_pct": 23.02,
+              "net_share_pct": 75.65
+            }
+          },
+          "REST_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 22.1891,
+              "sd": 0.6762,
+              "cv_pct": 3.05
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 16613.13,
+              "sd": 402.08
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 16613.13,
+              "sd": 402.08
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 65.031,
+            "total_payload_mb_mean": 60.48,
+            "goodput_pct": 93.0,
+            "bytes_per_row_wire_mean": 66.75,
+            "avg_cpu_drain_pct_mean": 40.79,
+            "peak_cpu_pct_mean": 47.44,
+            "peak_ram_mb_mean": 24.103,
+            "micro_latency_ms": {
+              "sql_read": 3.023,
+              "serialize": 0.095,
+              "network_rtt": 16.026,
+              "sql_update": 3.455,
+              "batch_total": 22.649,
+              "io_share_pct": 28.6,
+              "net_share_pct": 70.76
+            }
+          },
+          "GRPC_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 20.7838,
+              "sd": 0.0752,
+              "cv_pct": 0.36
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 17492.17,
+              "sd": 49.73
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 17492.17,
+              "sd": 49.73
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 63.517,
+            "total_payload_mb_mean": 60.156,
+            "goodput_pct": 94.71,
+            "bytes_per_row_wire_mean": 65.2,
+            "avg_cpu_drain_pct_mean": 41.82,
+            "peak_cpu_pct_mean": 48.38,
+            "peak_ram_mb_mean": 24.943,
+            "micro_latency_ms": {
+              "sql_read": 3.037,
+              "serialize": 0.045,
+              "network_rtt": 16.078,
+              "sql_update": 3.139,
+              "batch_total": 22.312,
+              "io_share_pct": 27.68,
+              "net_share_pct": 72.06
+            }
+          }
+        },
+        "comparisons": {
+          "MQTT_JSON_vs_MQTT_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 40.3648,
+              "group_a_sd": 0.4727,
+              "group_b_mean": 21.301,
+              "group_b_sd": 0.1036,
+              "diff_b_vs_a_pct": -47.23,
+              "welch_t": 68.2306,
+              "welch_p": 0.000109012,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 10661.9333,
+              "group_a_sd": 85.3762,
+              "group_b_mean": 17151.2,
+              "group_b_sd": 65.1693,
+              "diff_b_vs_a_pct": 60.86,
+              "welch_t": -104.6468,
+              "welch_p": 1.27104e-07,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 152.7567,
+              "group_a_sd": 0.0012,
+              "group_b_mean": 63.8683,
+              "group_b_sd": 0.0006,
+              "diff_b_vs_a_pct": -58.19,
+              "welch_t": 119256.2134,
+              "welch_p": 2.45231e-15,
+              "mannwhitney_p": 0.0721982,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.311,
+              "group_a_sd": 0.004,
+              "group_b_mean": 0.0987,
+              "group_b_sd": 0.0006,
+              "diff_b_vs_a_pct": -68.27,
+              "welch_t": 91.0,
+              "welch_p": 8.76527e-05,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 19.4303,
+              "group_a_sd": 0.055,
+              "group_b_mean": 15.7923,
+              "group_b_sd": 0.0245,
+              "diff_b_vs_a_pct": -18.72,
+              "welch_t": 104.6332,
+              "welch_p": 4.64142e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "REST_JSON_vs_REST_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 43.2324,
+              "group_a_sd": 0.0333,
+              "group_b_mean": 22.1891,
+              "group_b_sd": 0.6762,
+              "diff_b_vs_a_pct": -48.67,
+              "welch_t": 53.8325,
+              "welch_p": 0.000333927,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 10178.9333,
+              "group_a_sd": 7.0359,
+              "group_b_mean": 16613.1333,
+              "group_b_sd": 402.0789,
+              "diff_b_vs_a_pct": 63.21,
+              "welch_t": -27.7126,
+              "welch_p": 0.00129532,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 153.8593,
+              "group_a_sd": 0.0006,
+              "group_b_mean": 65.031,
+              "group_b_sd": 0.005,
+              "diff_b_vs_a_pct": -57.73,
+              "welch_t": 30567.9259,
+              "welch_p": 6.39184e-10,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.316,
+              "group_a_sd": 0.0017,
+              "group_b_mean": 0.0947,
+              "group_b_sd": 0.0006,
+              "diff_b_vs_a_pct": -70.04,
+              "welch_t": 209.9752,
+              "welch_p": 2.9734e-06,
+              "mannwhitney_p": 0.0721982,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 20.8267,
+              "group_a_sd": 0.0042,
+              "group_b_mean": 16.0263,
+              "group_b_sd": 0.0212,
+              "diff_b_vs_a_pct": -23.05,
+              "welch_t": 384.4712,
+              "welch_p": 3.00695e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "MQTT_JSON_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 40.3648,
+              "group_a_sd": 0.4727,
+              "group_b_mean": 20.7838,
+              "group_b_sd": 0.0752,
+              "diff_b_vs_a_pct": -48.51,
+              "welch_t": 70.8522,
+              "welch_p": 0.000138457,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 10661.9333,
+              "group_a_sd": 85.3762,
+              "group_b_mean": 17492.1667,
+              "group_b_sd": 49.7259,
+              "diff_b_vs_a_pct": 64.06,
+              "welch_t": -119.738,
+              "welch_p": 5.56671e-07,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 152.7567,
+              "group_a_sd": 0.0012,
+              "group_b_mean": 63.5167,
+              "group_b_sd": 0.5895,
+              "diff_b_vs_a_pct": -58.42,
+              "welch_t": 262.213,
+              "welch_p": 1.45428e-05,
+              "mannwhitney_p": 0.0721982,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.311,
+              "group_a_sd": 0.004,
+              "group_b_mean": 0.045,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -85.53,
+              "welch_t": 111.7424,
+              "welch_p": 2.9394e-05,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 19.4303,
+              "group_a_sd": 0.055,
+              "group_b_mean": 16.0783,
+              "group_b_sd": 0.0025,
+              "diff_b_vs_a_pct": -17.25,
+              "welch_t": 105.4619,
+              "welch_p": 8.69331e-05,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "MQTT_PROTO_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 21.301,
+              "group_a_sd": 0.1036,
+              "group_b_mean": 20.7838,
+              "group_b_sd": 0.0752,
+              "diff_b_vs_a_pct": -2.43,
+              "welch_t": 6.9991,
+              "welch_p": 0.00306112,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 17151.2,
+              "group_a_sd": 65.1693,
+              "group_b_mean": 17492.1667,
+              "group_b_sd": 49.7259,
+              "diff_b_vs_a_pct": 1.99,
+              "welch_t": -7.2044,
+              "welch_p": 0.00253644,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 63.8683,
+              "group_a_sd": 0.0006,
+              "group_b_mean": 63.5167,
+              "group_b_sd": 0.5895,
+              "diff_b_vs_a_pct": -0.55,
+              "welch_t": 1.0333,
+              "welch_p": 0.410044,
+              "mannwhitney_p": 0.0721982,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.0987,
+              "group_a_sd": 0.0006,
+              "group_b_mean": 0.045,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -54.39,
+              "welch_t": 80.5,
+              "welch_p": 2.11521e-06,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 15.7923,
+              "group_a_sd": 0.0245,
+              "group_b_mean": 16.0783,
+              "group_b_sd": 0.0025,
+              "diff_b_vs_a_pct": 1.81,
+              "welch_t": -20.0788,
+              "welch_p": 0.0022393,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            }
+          },
+          "REST_PROTO_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 22.1891,
+              "group_a_sd": 0.6762,
+              "group_b_mean": 20.7838,
+              "group_b_sd": 0.0752,
+              "diff_b_vs_a_pct": -6.33,
+              "welch_t": 3.5775,
+              "welch_p": 0.0675437,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 16613.1333,
+              "group_a_sd": 402.0789,
+              "group_b_mean": 17492.1667,
+              "group_b_sd": 49.7259,
+              "diff_b_vs_a_pct": 5.29,
+              "welch_t": -3.758,
+              "welch_p": 0.0611389,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 65.031,
+              "group_a_sd": 0.005,
+              "group_b_mean": 63.5167,
+              "group_b_sd": 0.5895,
+              "diff_b_vs_a_pct": -2.33,
+              "welch_t": 4.4494,
+              "welch_p": 0.0469688,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.0947,
+              "group_a_sd": 0.0006,
+              "group_b_mean": 0.045,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -52.46,
+              "welch_t": 74.5,
+              "welch_p": 2.7099e-06,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 16.0263,
+              "group_a_sd": 0.0212,
+              "group_b_mean": 16.0783,
+              "group_b_sd": 0.0025,
+              "diff_b_vs_a_pct": 0.32,
+              "welch_t": -4.2147,
+              "welch_p": 0.0494878,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            }
+          },
+          "POOLED_JSON_vs_PROTOBUF": {
+            "recovery_latency_s": {
+              "group_a_mean": 41.7986,
+              "group_a_sd": 1.599,
+              "group_b_mean": 21.4246,
+              "group_b_sd": 0.7052,
+              "diff_b_vs_a_pct": -48.74,
+              "welch_t": 29.3643,
+              "welch_p": 5.42255e-08,
+              "mannwhitney_p": 0.0003996,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 10420.4333,
+              "group_a_sd": 270.041,
+              "group_b_mean": 17085.5,
+              "group_b_sd": 435.208,
+              "diff_b_vs_a_pct": 63.96,
+              "welch_t": -36.58,
+              "welch_p": 1.75734e-14,
+              "mannwhitney_p": 0.0003996,
+              "cliffs_delta": 1.0
+            },
+            "bytes_per_row_wire": {
+              "group_a_mean": 157.365,
+              "group_a_sd": 0.6189,
+              "group_b_mean": 65.8378,
+              "group_b_sd": 0.7666,
+              "diff_b_vs_a_pct": -58.16,
+              "welch_t": 254.6904,
+              "welch_p": 2.18647e-24,
+              "mannwhitney_p": 0.00156238,
+              "cliffs_delta": -1.0
+            }
+          },
+          "PROTOBUF_TRANSPORTS_ANOVA": {
+            "throughput_F": 10.4979,
+            "throughput_p": 0.0109791,
+            "latency_F": 9.5993,
+            "latency_p": 0.0134996
+          }
+        }
+      },
+      "3G_DEGRADED": {
+        "regime": "WAN 3G_DEGRADED (B=500, N=3)",
+        "total_trials": 15,
+        "protocols": {
+          "MQTT_JSON": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5845.67,
+              "sd": 0.4
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 6928.51,
+              "sd": 23.91
+            },
+            "final_pending_rows_mean": 99260.3,
+            "total_wire_mb_mean": 137.216,
+            "total_payload_mb_mean": 130.877,
+            "goodput_pct": 95.38,
+            "bytes_per_row_wire_mean": 156.01,
+            "avg_cpu_drain_pct_mean": 16.21,
+            "peak_cpu_pct_mean": 28.25,
+            "peak_ram_mb_mean": 22.633,
+            "micro_latency_ms": {
+              "sql_read": 2.806,
+              "serialize": 0.293,
+              "network_rtt": 46.444,
+              "sql_update": 4.396,
+              "batch_total": 53.953,
+              "io_share_pct": 13.35,
+              "net_share_pct": 86.08
+            }
+          },
+          "MQTT_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 40.3017,
+              "sd": 0.5692,
+              "cv_pct": 1.41
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 10672.43,
+              "sd": 101.31
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 10672.43,
+              "sd": 101.31
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 63.658,
+            "total_payload_mb_mean": 60.319,
+            "goodput_pct": 94.75,
+            "bytes_per_row_wire_mean": 65.34,
+            "avg_cpu_drain_pct_mean": 27.23,
+            "peak_cpu_pct_mean": 37.52,
+            "peak_ram_mb_mean": 23.687,
+            "micro_latency_ms": {
+              "sql_read": 2.79,
+              "serialize": 0.097,
+              "network_rtt": 30.774,
+              "sql_update": 3.856,
+              "batch_total": 37.532,
+              "io_share_pct": 17.71,
+              "net_share_pct": 81.99
+            }
+          },
+          "REST_JSON": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5845.03,
+              "sd": 0.29
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 6779.72,
+              "sd": 23.43
+            },
+            "final_pending_rows_mean": 117114.3,
+            "total_wire_mb_mean": 135.367,
+            "total_payload_mb_mean": 128.356,
+            "goodput_pct": 94.82,
+            "bytes_per_row_wire_mean": 156.94,
+            "avg_cpu_drain_pct_mean": 14.63,
+            "peak_cpu_pct_mean": 27.01,
+            "peak_ram_mb_mean": 23.08,
+            "micro_latency_ms": {
+              "sql_read": 2.74,
+              "serialize": 0.297,
+              "network_rtt": 48.116,
+              "sql_update": 3.925,
+              "batch_total": 55.125,
+              "io_share_pct": 12.09,
+              "net_share_pct": 87.28
+            }
+          },
+          "REST_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 40.5682,
+              "sd": 0.089,
+              "cv_pct": 0.22
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 10624.27,
+              "sd": 16.22
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 10624.27,
+              "sd": 16.22
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 64.91,
+            "total_payload_mb_mean": 60.47,
+            "goodput_pct": 93.16,
+            "bytes_per_row_wire_mean": 66.63,
+            "avg_cpu_drain_pct_mean": 27.18,
+            "peak_cpu_pct_mean": 38.19,
+            "peak_ram_mb_mean": 23.727,
+            "micro_latency_ms": {
+              "sql_read": 2.788,
+              "serialize": 0.092,
+              "network_rtt": 31.487,
+              "sql_update": 3.464,
+              "batch_total": 37.879,
+              "io_share_pct": 16.5,
+              "net_share_pct": 83.13
+            }
+          },
+          "GRPC_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 100.0,
+            "recovery_latency_s": {
+              "mean": 40.5929,
+              "sd": 0.2871,
+              "cv_pct": 0.71
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 10620.1,
+              "sd": 50.49
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 10620.1,
+              "sd": 50.49
+            },
+            "final_pending_rows_mean": 0.0,
+            "total_wire_mb_mean": 63.803,
+            "total_payload_mb_mean": 60.47,
+            "goodput_pct": 94.78,
+            "bytes_per_row_wire_mean": 65.49,
+            "avg_cpu_drain_pct_mean": 27.62,
+            "peak_cpu_pct_mean": 37.09,
+            "peak_ram_mb_mean": 24.743,
+            "micro_latency_ms": {
+              "sql_read": 2.813,
+              "serialize": 0.043,
+              "network_rtt": 31.114,
+              "sql_update": 3.686,
+              "batch_total": 37.668,
+              "io_share_pct": 17.25,
+              "net_share_pct": 82.6
+            }
+          }
+        },
+        "comparisons": {
+          "MQTT_JSON_vs_MQTT_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 40.3017,
+              "group_b_sd": 0.5692,
+              "diff_b_vs_a_pct": -66.42,
+              "welch_t": 242.5004,
+              "welch_p": 1.70045e-05,
+              "mannwhitney_p": 0.0636026,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 6928.5056,
+              "group_a_sd": 23.9056,
+              "group_b_mean": 10672.4333,
+              "group_b_sd": 101.3105,
+              "diff_b_vs_a_pct": 54.04,
+              "welch_t": -62.2971,
+              "welch_p": 0.000119883,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 137.216,
+              "group_a_sd": 0.2639,
+              "group_b_mean": 63.6583,
+              "group_b_sd": 0.2722,
+              "diff_b_vs_a_pct": -53.61,
+              "welch_t": 336.0569,
+              "welch_p": 4.79123e-10,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.2927,
+              "group_a_sd": 0.004,
+              "group_b_mean": 0.0967,
+              "group_b_sd": 0.0012,
+              "diff_b_vs_a_pct": -66.97,
+              "welch_t": 80.768,
+              "welch_p": 4.63174e-05,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 46.4437,
+              "group_a_sd": 0.0703,
+              "group_b_mean": 30.774,
+              "group_b_sd": 0.026,
+              "diff_b_vs_a_pct": -33.74,
+              "welch_t": 362.1223,
+              "welch_p": 4.79238e-07,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            }
+          },
+          "REST_JSON_vs_REST_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 40.5682,
+              "group_b_sd": 0.089,
+              "diff_b_vs_a_pct": -66.19,
+              "welch_t": 1545.5764,
+              "welch_p": 4.18619e-07,
+              "mannwhitney_p": 0.0636026,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 6779.7222,
+              "group_a_sd": 23.4318,
+              "group_b_mean": 10624.2667,
+              "group_b_sd": 16.2161,
+              "diff_b_vs_a_pct": 56.71,
+              "welch_t": -233.6817,
+              "welch_p": 1.40787e-08,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 135.3673,
+              "group_a_sd": 0.6227,
+              "group_b_mean": 64.91,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -52.05,
+              "welch_t": 195.9682,
+              "welch_p": 2.6037e-05,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.2973,
+              "group_a_sd": 0.0015,
+              "group_b_mean": 0.092,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -69.06,
+              "welch_t": 194.7963,
+              "welch_p": 4.30325e-08,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 48.1157,
+              "group_a_sd": 0.1244,
+              "group_b_mean": 31.487,
+              "group_b_sd": 0.0412,
+              "diff_b_vs_a_pct": -34.56,
+              "welch_t": 219.7046,
+              "welch_p": 2.72964e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "MQTT_JSON_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 40.5929,
+              "group_b_sd": 0.2871,
+              "diff_b_vs_a_pct": -66.17,
+              "welch_t": 478.9899,
+              "welch_p": 4.35858e-06,
+              "mannwhitney_p": 0.0636026,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 6928.5056,
+              "group_a_sd": 23.9056,
+              "group_b_mean": 10620.1,
+              "group_b_sd": 50.4887,
+              "diff_b_vs_a_pct": 53.28,
+              "welch_t": -114.4607,
+              "welch_p": 2.57963e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 137.216,
+              "group_a_sd": 0.2639,
+              "group_b_mean": 63.803,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -53.5,
+              "welch_t": 481.883,
+              "welch_p": 4.30503e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.2927,
+              "group_a_sd": 0.004,
+              "group_b_mean": 0.0433,
+              "group_b_sd": 0.0006,
+              "diff_b_vs_a_pct": -85.19,
+              "welch_t": 105.7832,
+              "welch_p": 6.44954e-05,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 46.4437,
+              "group_a_sd": 0.0703,
+              "group_b_mean": 31.1143,
+              "group_b_sd": 0.0545,
+              "diff_b_vs_a_pct": -33.01,
+              "welch_t": 298.4095,
+              "welch_p": 2.2247e-09,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "MQTT_PROTO_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 40.3017,
+              "group_a_sd": 0.5692,
+              "group_b_mean": 40.5929,
+              "group_b_sd": 0.2871,
+              "diff_b_vs_a_pct": 0.72,
+              "welch_t": -0.7911,
+              "welch_p": 0.487449,
+              "mannwhitney_p": 0.7,
+              "cliffs_delta": 0.3333
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 10672.4333,
+              "group_a_sd": 101.3105,
+              "group_b_mean": 10620.1,
+              "group_b_sd": 50.4887,
+              "diff_b_vs_a_pct": -0.49,
+              "welch_t": 0.8008,
+              "welch_p": 0.482976,
+              "mannwhitney_p": 0.7,
+              "cliffs_delta": -0.3333
+            },
+            "total_wire_mb": {
+              "group_a_mean": 63.6583,
+              "group_a_sd": 0.2722,
+              "group_b_mean": 63.803,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": 0.23,
+              "welch_t": -0.9205,
+              "welch_p": 0.454501,
+              "mannwhitney_p": 0.7,
+              "cliffs_delta": -0.3333
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.0967,
+              "group_a_sd": 0.0012,
+              "group_b_mean": 0.0433,
+              "group_b_sd": 0.0006,
+              "diff_b_vs_a_pct": -55.17,
+              "welch_t": 71.5542,
+              "welch_p": 7.33331e-06,
+              "mannwhitney_p": 0.0721982,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 30.774,
+              "group_a_sd": 0.026,
+              "group_b_mean": 31.1143,
+              "group_b_sd": 0.0545,
+              "diff_b_vs_a_pct": 1.11,
+              "welch_t": -9.7579,
+              "welch_p": 0.00277247,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": 1.0
+            }
+          },
+          "REST_PROTO_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 40.5682,
+              "group_a_sd": 0.089,
+              "group_b_mean": 40.5929,
+              "group_b_sd": 0.2871,
+              "diff_b_vs_a_pct": 0.06,
+              "welch_t": -0.1425,
+              "welch_p": 0.897853,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": -0.1111
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 10624.2667,
+              "group_a_sd": 16.2161,
+              "group_b_mean": 10620.1,
+              "group_b_sd": 50.4887,
+              "diff_b_vs_a_pct": -0.04,
+              "welch_t": 0.1361,
+              "welch_p": 0.902297,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.1111
+            },
+            "total_wire_mb": {
+              "group_a_mean": 64.91,
+              "group_a_sd": 0.001,
+              "group_b_mean": 63.803,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -1.71,
+              "welch_t": 1355.7926,
+              "welch_p": 1.77573e-12,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.092,
+              "group_a_sd": 0.001,
+              "group_b_mean": 0.0433,
+              "group_b_sd": 0.0006,
+              "diff_b_vs_a_pct": -52.9,
+              "welch_t": 73.0,
+              "welch_p": 2.89205e-06,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 31.487,
+              "group_a_sd": 0.0412,
+              "group_b_mean": 31.1143,
+              "group_b_sd": 0.0545,
+              "diff_b_vs_a_pct": -1.18,
+              "welch_t": 9.4421,
+              "welch_p": 0.000984024,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "POOLED_JSON_vs_PROTOBUF": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 40.4876,
+              "group_b_sd": 0.3509,
+              "diff_b_vs_a_pct": -66.26,
+              "welch_t": 679.7222,
+              "welch_p": 2.45776e-20,
+              "mannwhitney_p": 0.00125763,
+              "cliffs_delta": -1.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 6854.1139,
+              "group_a_sd": 84.1971,
+              "group_b_mean": 10638.9333,
+              "group_b_sd": 62.478,
+              "diff_b_vs_a_pct": 55.22,
+              "welch_t": -94.1728,
+              "welch_p": 2.74417e-14,
+              "mannwhitney_p": 0.0003996,
+              "cliffs_delta": 1.0
+            },
+            "bytes_per_row_wire": {
+              "group_a_mean": 156.4767,
+              "group_a_sd": 0.7939,
+              "group_b_mean": 65.8211,
+              "group_b_sd": 0.6258,
+              "diff_b_vs_a_pct": -57.94,
+              "welch_t": 235.1993,
+              "welch_p": 2.03573e-18,
+              "mannwhitney_p": 0.00165744,
+              "cliffs_delta": -1.0
+            }
+          },
+          "PROTOBUF_TRANSPORTS_ANOVA": {
+            "throughput_F": 0.5823,
+            "throughput_p": 0.587318,
+            "latency_F": 0.5662,
+            "latency_p": 0.595337
+          }
+        }
+      },
+      "SATELLITE_LEO": {
+        "regime": "WAN SATELLITE_LEO (B=500, N=3)",
+        "total_trials": 15,
+        "protocols": {
+          "MQTT_JSON": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5846.33,
+              "sd": 0.06
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 3812.19,
+              "sd": 0.6
+            },
+            "final_pending_rows_mean": 473218.3,
+            "total_wire_mb_mean": 81.692,
+            "total_payload_mb_mean": 77.92,
+            "goodput_pct": 95.38,
+            "bytes_per_row_wire_mean": 156.22,
+            "avg_cpu_drain_pct_mean": 8.22,
+            "peak_cpu_pct_mean": 20.73,
+            "peak_ram_mb_mean": 22.23,
+            "micro_latency_ms": {
+              "sql_read": 2.492,
+              "serialize": 0.285,
+              "network_rtt": 90.385,
+              "sql_update": 4.296,
+              "batch_total": 97.473,
+              "io_share_pct": 6.96,
+              "net_share_pct": 92.73
+            }
+          },
+          "MQTT_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5846.17,
+              "sd": 0.32
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 6930.42,
+              "sd": 19.08
+            },
+            "final_pending_rows_mean": 99030.7,
+            "total_wire_mb_mean": 57.351,
+            "total_payload_mb_mean": 54.516,
+            "goodput_pct": 95.06,
+            "bytes_per_row_wire_mean": 65.19,
+            "avg_cpu_drain_pct_mean": 15.67,
+            "peak_cpu_pct_mean": 29.85,
+            "peak_ram_mb_mean": 23.223,
+            "micro_latency_ms": {
+              "sql_read": 3.287,
+              "serialize": 0.117,
+              "network_rtt": 60.889,
+              "sql_update": 5.002,
+              "batch_total": 69.308,
+              "io_share_pct": 11.96,
+              "net_share_pct": 87.85
+            }
+          },
+          "REST_JSON": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5848.5,
+              "sd": 4.25
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 3762.36,
+              "sd": 8.6
+            },
+            "final_pending_rows_mean": 479197.3,
+            "total_wire_mb_mean": 81.101,
+            "total_payload_mb_mean": 76.936,
+            "goodput_pct": 94.86,
+            "bytes_per_row_wire_mean": 156.81,
+            "avg_cpu_drain_pct_mean": 7.7,
+            "peak_cpu_pct_mean": 19.43,
+            "peak_ram_mb_mean": 22.65,
+            "micro_latency_ms": {
+              "sql_read": 2.633,
+              "serialize": 0.29,
+              "network_rtt": 94.273,
+              "sql_update": 3.862,
+              "batch_total": 101.105,
+              "io_share_pct": 6.42,
+              "net_share_pct": 93.24
+            }
+          },
+          "REST_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5846.4,
+              "sd": 0.0
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 6873.99,
+              "sd": 6.36
+            },
+            "final_pending_rows_mean": 105801.7,
+            "total_wire_mb_mean": 57.567,
+            "total_payload_mb_mean": 54.123,
+            "goodput_pct": 94.02,
+            "bytes_per_row_wire_mean": 65.92,
+            "avg_cpu_drain_pct_mean": 15.34,
+            "peak_cpu_pct_mean": 29.54,
+            "peak_ram_mb_mean": 23.427,
+            "micro_latency_ms": {
+              "sql_read": 3.291,
+              "serialize": 0.111,
+              "network_rtt": 61.8,
+              "sql_update": 5.008,
+              "batch_total": 70.257,
+              "io_share_pct": 11.81,
+              "net_share_pct": 87.96
+            }
+          },
+          "GRPC_PROTO": {
+            "trials": 3,
+            "recovery_success_pct": 0.0,
+            "recovery_latency_s": {
+              "mean": 120.0,
+              "sd": 0.0,
+              "cv_pct": 0.0
+            },
+            "csv_drain_throughput_rps": {
+              "mean": 5845.97,
+              "sd": 0.29
+            },
+            "effective_p3_sync_rate_rps": {
+              "mean": 6905.25,
+              "sd": 18.81
+            },
+            "final_pending_rows_mean": 102051.3,
+            "total_wire_mb_mean": 57.155,
+            "total_payload_mb_mean": 54.337,
+            "goodput_pct": 95.07,
+            "bytes_per_row_wire_mean": 65.18,
+            "avg_cpu_drain_pct_mean": 15.7,
+            "peak_cpu_pct_mean": 29.93,
+            "peak_ram_mb_mean": 24.39,
+            "micro_latency_ms": {
+              "sql_read": 3.309,
+              "serialize": 0.052,
+              "network_rtt": 61.159,
+              "sql_update": 4.969,
+              "batch_total": 69.499,
+              "io_share_pct": 11.91,
+              "net_share_pct": 88.0
+            }
+          }
+        },
+        "comparisons": {
+          "MQTT_JSON_vs_MQTT_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 120.0,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": 0.0,
+              "welch_t": 0.0,
+              "welch_p": 1.0,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 3812.1889,
+              "group_a_sd": 0.6014,
+              "group_b_mean": 6930.4194,
+              "group_b_sd": 19.0803,
+              "diff_b_vs_a_pct": 81.8,
+              "welch_t": -282.9236,
+              "welch_p": 1.22473e-05,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 81.6917,
+              "group_a_sd": 0.0107,
+              "group_b_mean": 57.3513,
+              "group_b_sd": 0.127,
+              "diff_b_vs_a_pct": -29.8,
+              "welch_t": 330.703,
+              "welch_p": 7.90347e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.285,
+              "group_a_sd": 0.0035,
+              "group_b_mean": 0.1167,
+              "group_b_sd": 0.0021,
+              "diff_b_vs_a_pct": -59.06,
+              "welch_t": 72.1429,
+              "welch_p": 2.31904e-06,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 90.3853,
+              "group_a_sd": 0.1648,
+              "group_b_mean": 60.889,
+              "group_b_sd": 0.1569,
+              "diff_b_vs_a_pct": -32.63,
+              "welch_t": 224.5285,
+              "welch_p": 2.46146e-09,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "REST_JSON_vs_REST_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 120.0,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": 0.0,
+              "welch_t": 0.0,
+              "welch_p": 1.0,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 3762.3639,
+              "group_a_sd": 8.6036,
+              "group_b_mean": 6873.9944,
+              "group_b_sd": 6.3647,
+              "diff_b_vs_a_pct": 82.7,
+              "welch_t": -503.6027,
+              "welch_p": 4.75425e-10,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 81.1013,
+              "group_a_sd": 0.1206,
+              "group_b_mean": 57.567,
+              "group_b_sd": 0.0462,
+              "diff_b_vs_a_pct": -29.02,
+              "welch_t": 315.7683,
+              "welch_p": 5.62445e-07,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.2897,
+              "group_a_sd": 0.0025,
+              "group_b_mean": 0.111,
+              "group_b_sd": 0.001,
+              "diff_b_vs_a_pct": -61.68,
+              "welch_t": 114.2756,
+              "welch_p": 6.52688e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 94.273,
+              "group_a_sd": 0.3192,
+              "group_b_mean": 61.8,
+              "group_b_sd": 0.1287,
+              "diff_b_vs_a_pct": -34.45,
+              "welch_t": 163.4073,
+              "welch_p": 2.37584e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "MQTT_JSON_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 120.0,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": 0.0,
+              "welch_t": 0.0,
+              "welch_p": 1.0,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 3812.1889,
+              "group_a_sd": 0.6014,
+              "group_b_mean": 6905.2472,
+              "group_b_sd": 18.8104,
+              "diff_b_vs_a_pct": 81.14,
+              "welch_t": -284.6619,
+              "welch_p": 1.20909e-05,
+              "mannwhitney_p": 0.0765225,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 81.6917,
+              "group_a_sd": 0.0107,
+              "group_b_mean": 57.155,
+              "group_b_sd": 0.1255,
+              "diff_b_vs_a_pct": -30.04,
+              "welch_t": 337.3413,
+              "welch_p": 7.56447e-06,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.285,
+              "group_a_sd": 0.0035,
+              "group_b_mean": 0.052,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": -81.75,
+              "welch_t": 116.5,
+              "welch_p": 7.36716e-05,
+              "mannwhitney_p": 0.0593464,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 90.3853,
+              "group_a_sd": 0.1648,
+              "group_b_mean": 61.1587,
+              "group_b_sd": 0.1181,
+              "diff_b_vs_a_pct": -32.34,
+              "welch_t": 249.7074,
+              "welch_p": 8.24837e-09,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "MQTT_PROTO_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 120.0,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": 0.0,
+              "welch_t": 0.0,
+              "welch_p": 1.0,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 6930.4194,
+              "group_a_sd": 19.0803,
+              "group_b_mean": 6905.2472,
+              "group_b_sd": 18.8104,
+              "diff_b_vs_a_pct": -0.36,
+              "welch_t": 1.6273,
+              "welch_p": 0.179028,
+              "mannwhitney_p": 0.2,
+              "cliffs_delta": -0.7778
+            },
+            "total_wire_mb": {
+              "group_a_mean": 57.3513,
+              "group_a_sd": 0.127,
+              "group_b_mean": 57.155,
+              "group_b_sd": 0.1255,
+              "diff_b_vs_a_pct": -0.34,
+              "welch_t": 1.9041,
+              "welch_p": 0.129629,
+              "mannwhitney_p": 0.2,
+              "cliffs_delta": -0.7778
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.1167,
+              "group_a_sd": 0.0021,
+              "group_b_mean": 0.052,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": -55.43,
+              "welch_t": 53.8059,
+              "welch_p": 0.000345235,
+              "mannwhitney_p": 0.0636026,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 60.889,
+              "group_a_sd": 0.1569,
+              "group_b_mean": 61.1587,
+              "group_b_sd": 0.1181,
+              "diff_b_vs_a_pct": 0.44,
+              "welch_t": -2.3789,
+              "welch_p": 0.0810433,
+              "mannwhitney_p": 0.2,
+              "cliffs_delta": 0.7778
+            }
+          },
+          "REST_PROTO_vs_GRPC_PROTO": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 120.0,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": 0.0,
+              "welch_t": 0.0,
+              "welch_p": 1.0,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 6873.9944,
+              "group_a_sd": 6.3647,
+              "group_b_mean": 6905.2472,
+              "group_b_sd": 18.8104,
+              "diff_b_vs_a_pct": 0.45,
+              "welch_t": -2.7259,
+              "welch_p": 0.0900987,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": 1.0
+            },
+            "total_wire_mb": {
+              "group_a_mean": 57.567,
+              "group_a_sd": 0.0462,
+              "group_b_mean": 57.155,
+              "group_b_sd": 0.1255,
+              "diff_b_vs_a_pct": -0.72,
+              "welch_t": 5.3355,
+              "welch_p": 0.0195684,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            },
+            "avg_serialize_ms": {
+              "group_a_mean": 0.111,
+              "group_a_sd": 0.001,
+              "group_b_mean": 0.052,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": -53.15,
+              "welch_t": 102.191,
+              "welch_p": 9.57442e-05,
+              "mannwhitney_p": 0.0636026,
+              "cliffs_delta": -1.0
+            },
+            "avg_network_rtt_ms": {
+              "group_a_mean": 61.8,
+              "group_a_sd": 0.1287,
+              "group_b_mean": 61.1587,
+              "group_b_sd": 0.1181,
+              "diff_b_vs_a_pct": -1.04,
+              "welch_t": 6.3596,
+              "welch_p": 0.00321362,
+              "mannwhitney_p": 0.1,
+              "cliffs_delta": -1.0
+            }
+          },
+          "POOLED_JSON_vs_PROTOBUF": {
+            "recovery_latency_s": {
+              "group_a_mean": 120.0,
+              "group_a_sd": 0.0,
+              "group_b_mean": 120.0,
+              "group_b_sd": 0.0,
+              "diff_b_vs_a_pct": 0.0,
+              "welch_t": 0.0,
+              "welch_p": 1.0,
+              "mannwhitney_p": 1.0,
+              "cliffs_delta": 0.0
+            },
+            "effective_p3_sync_rate": {
+              "group_a_mean": 3787.2764,
+              "group_a_sd": 27.8301,
+              "group_b_mean": 6903.2204,
+              "group_b_sd": 28.0868,
+              "diff_b_vs_a_pct": 82.27,
+              "welch_t": -211.6521,
+              "welch_p": 4.06755e-21,
+              "mannwhitney_p": 0.00177294,
+              "cliffs_delta": 1.0
+            },
+            "bytes_per_row_wire": {
+              "group_a_mean": 156.515,
+              "group_a_sd": 0.4305,
+              "group_b_mean": 65.43,
+              "group_b_sd": 0.3677,
+              "diff_b_vs_a_pct": -58.2,
+              "welch_t": 425.1021,
+              "welch_p": 6.81024e-22,
+              "mannwhitney_p": 0.00165744,
+              "cliffs_delta": -1.0
+            }
+          },
+          "PROTOBUF_TRANSPORTS_ANOVA": {
+            "throughput_F": 9.4822,
+            "throughput_p": 0.0138833,
+            "latency_F": null,
+            "latency_p": null
+          }
+        }
+      }
+    },
+    "workload_robustness": {
+      "total_trials": 30,
+      "by_sequence_order": {
+        "default": {
+          "protocols": {
+            "MQTT_JSON": {
+              "backlog_mean": 116088.0,
+              "recovery_latency_s_mean": 12.5839,
+              "recovery_latency_s_sd": 0.1812,
+              "drain_throughput_rps_mean": 11223.9,
+              "drain_throughput_rps_sd": 136.1,
+              "bytes_per_row_wire_mean": 157.07,
+              "peak_ram_mb_mean": 22.92
+            },
+            "MQTT_PROTO": {
+              "backlog_mean": 116088.0,
+              "recovery_latency_s_mean": 7.5459,
+              "recovery_latency_s_sd": 0.2167,
+              "drain_throughput_rps_mean": 17388.4,
+              "drain_throughput_rps_sd": 447.5,
+              "bytes_per_row_wire_mean": 65.55,
+              "peak_ram_mb_mean": 23.325
+            },
+            "REST_JSON": {
+              "backlog_mean": 116171.0,
+              "recovery_latency_s_mean": 13.0292,
+              "recovery_latency_s_sd": 0.0615,
+              "drain_throughput_rps_mean": 10914.0,
+              "drain_throughput_rps_sd": 42.1,
+              "bytes_per_row_wire_mean": 159.11,
+              "peak_ram_mb_mean": 23.135
+            },
+            "REST_PROTO": {
+              "backlog_mean": 116086.0,
+              "recovery_latency_s_mean": 7.4686,
+              "recovery_latency_s_sd": 0.123,
+              "drain_throughput_rps_mean": 17543.0,
+              "drain_throughput_rps_sd": 251.0,
+              "bytes_per_row_wire_mean": 67.65,
+              "peak_ram_mb_mean": 23.51
+            },
+            "GRPC_PROTO": {
+              "backlog_mean": 116144.0,
+              "recovery_latency_s_mean": 7.6094,
+              "recovery_latency_s_sd": 0.0651,
+              "drain_throughput_rps_mean": 17261.5,
+              "drain_throughput_rps_sd": 125.4,
+              "bytes_per_row_wire_mean": 64.9,
+              "peak_ram_mb_mean": 24.6
+            }
+          },
+          "pooled_json_vs_proto_throughput": {
+            "group_a_mean": 11068.95,
+            "group_a_sd": 196.8708,
+            "group_b_mean": 17397.6333,
+            "group_b_sd": 267.755,
+            "diff_b_vs_a_pct": 57.18,
+            "welch_t": -43.0231,
+            "welch_p": 1.40875e-10,
+            "mannwhitney_p": 0.00952381,
+            "cliffs_delta": 1.0
+          }
+        },
+        "random": {
+          "protocols": {
+            "MQTT_JSON": {
+              "backlog_mean": 256086.0,
+              "recovery_latency_s_mean": 34.1667,
+              "recovery_latency_s_sd": 13.6367,
+              "drain_throughput_rps_mean": 11746.8,
+              "drain_throughput_rps_sd": 1682.6,
+              "bytes_per_row_wire_mean": 155.82,
+              "peak_ram_mb_mean": 22.75
+            },
+            "MQTT_PROTO": {
+              "backlog_mean": 256057.0,
+              "recovery_latency_s_mean": 17.7957,
+              "recovery_latency_s_sd": 4.0259,
+              "drain_throughput_rps_mean": 18367.1,
+              "drain_throughput_rps_sd": 1444.4,
+              "bytes_per_row_wire_mean": 65.7,
+              "peak_ram_mb_mean": 23.365
+            },
+            "REST_JSON": {
+              "backlog_mean": 256104.0,
+              "recovery_latency_s_mean": 36.543,
+              "recovery_latency_s_sd": 15.8269,
+              "drain_throughput_rps_mean": 11334.6,
+              "drain_throughput_rps_sd": 1804.0,
+              "bytes_per_row_wire_mean": 157.5,
+              "peak_ram_mb_mean": 22.975
+            },
+            "REST_PROTO": {
+              "backlog_mean": 256086.0,
+              "recovery_latency_s_mean": 18.4971,
+              "recovery_latency_s_sd": 4.5805,
+              "drain_throughput_rps_mean": 17878.5,
+              "drain_throughput_rps_sd": 1666.9,
+              "bytes_per_row_wire_mean": 66.94,
+              "peak_ram_mb_mean": 23.635
+            },
+            "GRPC_PROTO": {
+              "backlog_mean": 256133.0,
+              "recovery_latency_s_mean": 18.1655,
+              "recovery_latency_s_sd": 4.2806,
+              "drain_throughput_rps_mean": 18101.1,
+              "drain_throughput_rps_sd": 1533.2,
+              "bytes_per_row_wire_mean": 65.69,
+              "peak_ram_mb_mean": 24.51
+            }
+          },
+          "pooled_json_vs_proto_throughput": {
+            "group_a_mean": 11540.725,
+            "group_a_sd": 1444.0316,
+            "group_b_mean": 18115.5333,
+            "group_b_sd": 1221.0694,
+            "diff_b_vs_a_pct": 56.97,
+            "welch_t": -7.4936,
+            "welch_p": 0.000354242,
+            "mannwhitney_p": 0.00952381,
+            "cliffs_delta": 1.0
+          }
+        },
+        "reverse": {
+          "protocols": {
+            "MQTT_JSON": {
+              "backlog_mean": 343741.0,
+              "recovery_latency_s_mean": 48.7112,
+              "recovery_latency_s_sd": 0.2378,
+              "drain_throughput_rps_mean": 12236.1,
+              "drain_throughput_rps_sd": 34.5,
+              "bytes_per_row_wire_mean": 156.74,
+              "peak_ram_mb_mean": 22.56
+            },
+            "MQTT_PROTO": {
+              "backlog_mean": 343760.0,
+              "recovery_latency_s_mean": 27.5082,
+              "recovery_latency_s_sd": 0.6044,
+              "drain_throughput_rps_mean": 17678.9,
+              "drain_throughput_rps_sd": 275.6,
+              "bytes_per_row_wire_mean": 65.54,
+              "peak_ram_mb_mean": 23.315
+            },
+            "REST_JSON": {
+              "backlog_mean": 343760.0,
+              "recovery_latency_s_mean": 50.7893,
+              "recovery_latency_s_sd": 0.4644,
+              "drain_throughput_rps_mean": 11948.0,
+              "drain_throughput_rps_sd": 61.3,
+              "bytes_per_row_wire_mean": 157.11,
+              "peak_ram_mb_mean": 22.75
+            },
+            "REST_PROTO": {
+              "backlog_mean": 343658.0,
+              "recovery_latency_s_mean": 27.8945,
+              "recovery_latency_s_sd": 0.6579,
+              "drain_throughput_rps_mean": 17502.6,
+              "drain_throughput_rps_sd": 284.5,
+              "bytes_per_row_wire_mean": 66.41,
+              "peak_ram_mb_mean": 23.555
+            },
+            "GRPC_PROTO": {
+              "backlog_mean": 343760.0,
+              "recovery_latency_s_mean": 28.0953,
+              "recovery_latency_s_sd": 0.4297,
+              "drain_throughput_rps_mean": 17416.2,
+              "drain_throughput_rps_sd": 186.2,
+              "bytes_per_row_wire_mean": 65.53,
+              "peak_ram_mb_mean": 24.425
+            }
+          },
+          "pooled_json_vs_proto_throughput": {
+            "group_a_mean": 12092.025,
+            "group_a_sd": 171.2499,
+            "group_b_mean": 17532.5833,
+            "group_b_sd": 229.45,
+            "diff_b_vs_a_pct": 44.99,
+            "welch_t": -42.8694,
+            "welch_p": 1.57639e-10,
+            "mannwhitney_p": 0.00952381,
+            "cliffs_delta": 1.0
+          }
+        }
+      },
+      "protobuf_sequence_invariance_anova": {
+        "F": 1.6221,
+        "p": 0.230275
+      }
+    }
+  },
+  "timeseries_100ms_percentiles": {
+    "workload_reverse_4g_t1": {
+      "MQTT_JSON": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 21.27,
+        "p3_cpu_mean": 26.21,
+        "p3_cpu_p50_p95_p99": [
+          25.75,
+          35.72,
+          37.43
+        ],
+        "p3_ram_p50_p95_p99": [
+          21.83,
+          22.39,
+          22.53
+        ],
+        "peak_cgroup_mem_mb": 35.08
+      },
+      "MQTT_PROTO": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 20.99,
+        "p3_cpu_mean": 27.96,
+        "p3_cpu_p50_p95_p99": [
+          20.82,
+          46.84,
+          47.66
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.79,
+          23.23,
+          23.24
+        ],
+        "peak_cgroup_mem_mb": 40.1
+      },
+      "REST_JSON": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 20.49,
+        "p3_cpu_mean": 23.95,
+        "p3_cpu_p50_p95_p99": [
+          23.05,
+          32.42,
+          33.38
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.12,
+          22.55,
+          22.65
+        ],
+        "peak_cgroup_mem_mb": 34.91
+      },
+      "REST_PROTO": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 20.7,
+        "p3_cpu_mean": 27.85,
+        "p3_cpu_p50_p95_p99": [
+          20.62,
+          45.15,
+          46.26
+        ],
+        "p3_ram_p50_p95_p99": [
+          23.05,
+          23.57,
+          23.57
+        ],
+        "peak_cgroup_mem_mb": 41.91
+      },
+      "GRPC_PROTO": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 21.22,
+        "p3_cpu_mean": 28.08,
+        "p3_cpu_p50_p95_p99": [
+          21.53,
+          45.91,
+          47.12
+        ],
+        "p3_ram_p50_p95_p99": [
+          23.57,
+          24.25,
+          24.38
+        ],
+        "peak_cgroup_mem_mb": 41.38
+      }
+    },
+    "workload_default_4g_t1": {
+      "MQTT_JSON": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 11.42,
+        "p3_cpu_mean": 17.21,
+        "p3_cpu_p50_p95_p99": [
+          15.11,
+          32.94,
+          36.7
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.46,
+          22.93,
+          22.96
+        ],
+        "peak_cgroup_mem_mb": 25.12
+      },
+      "MQTT_PROTO": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 11.16,
+        "p3_cpu_mean": 17.42,
+        "p3_cpu_p50_p95_p99": [
+          14.29,
+          44.21,
+          46.51
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.94,
+          23.3,
+          23.38
+        ],
+        "peak_cgroup_mem_mb": 25.95
+      },
+      "REST_JSON": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 11.32,
+        "p3_cpu_mean": 16.18,
+        "p3_cpu_p50_p95_p99": [
+          14.44,
+          28.24,
+          32.83
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.76,
+          23.18,
+          23.22
+        ],
+        "peak_cgroup_mem_mb": 26.22
+      },
+      "REST_PROTO": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 11.17,
+        "p3_cpu_mean": 17.03,
+        "p3_cpu_p50_p95_p99": [
+          13.88,
+          43.2,
+          45.46
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.95,
+          23.39,
+          23.41
+        ],
+        "peak_cgroup_mem_mb": 26.75
+      },
+      "GRPC_PROTO": {
+        "samples_p3": 600,
+        "p1_cpu_mean": 11.74,
+        "p3_cpu_mean": 17.61,
+        "p3_cpu_p50_p95_p99": [
+          14.57,
+          42.62,
+          45.66
+        ],
+        "p3_ram_p50_p95_p99": [
+          24.13,
+          24.51,
+          24.64
+        ],
+        "peak_cgroup_mem_mb": 23.78
+      }
+    },
+    "wan_satellite_t3": {
+      "MQTT_JSON": {
+        "samples_p3": 1200,
+        "p1_cpu_mean": 6.41,
+        "p3_cpu_mean": 8.23,
+        "p3_cpu_p50_p95_p99": [
+          10.22,
+          11.98,
+          17.1
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.02,
+          22.16,
+          22.18
+        ],
+        "peak_cgroup_mem_mb": 35.98
+      },
+      "MQTT_PROTO": {
+        "samples_p3": 1200,
+        "p1_cpu_mean": 6.28,
+        "p3_cpu_mean": 15.81,
+        "p3_cpu_p50_p95_p99": [
+          13.7,
+          23.76,
+          25.65
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.59,
+          23.09,
+          23.15
+        ],
+        "peak_cgroup_mem_mb": 39.96
+      },
+      "REST_JSON": {
+        "samples_p3": 1200,
+        "p1_cpu_mean": 6.26,
+        "p3_cpu_mean": 7.71,
+        "p3_cpu_p50_p95_p99": [
+          9.79,
+          11.2,
+          16.16
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.13,
+          22.46,
+          22.59
+        ],
+        "peak_cgroup_mem_mb": 32.02
+      },
+      "REST_PROTO": {
+        "samples_p3": 1200,
+        "p1_cpu_mean": 6.26,
+        "p3_cpu_mean": 15.44,
+        "p3_cpu_p50_p95_p99": [
+          13.02,
+          23.3,
+          24.55
+        ],
+        "p3_ram_p50_p95_p99": [
+          22.8,
+          23.4,
+          23.45
+        ],
+        "peak_cgroup_mem_mb": 41.59
+      },
+      "GRPC_PROTO": {
+        "samples_p3": 1200,
+        "p1_cpu_mean": 6.5,
+        "p3_cpu_mean": 15.79,
+        "p3_cpu_p50_p95_p99": [
+          13.76,
+          23.82,
+          25.22
+        ],
+        "p3_ram_p50_p95_p99": [
+          23.89,
+          24.33,
+          24.44
+        ],
+        "peak_cgroup_mem_mb": 42.79
+      }
+    }
+  }
+}

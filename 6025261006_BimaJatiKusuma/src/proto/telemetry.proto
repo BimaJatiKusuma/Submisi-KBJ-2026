@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package telemetry;
+
+option go_package = "./pb";
+
+// TelemetryRecord represents a single object tracking record extracted from MOT20.
+message TelemetryRecord {
+  int64 id = 1;
+  int32 frame_id = 2;
+  int32 track_id = 3;
+  float bbox_x = 4;
+  float bbox_y = 5;
+  float bbox_w = 6;
+  float bbox_h = 7;
+  float confidence = 8;
+  string timestamp = 9;
+}
+
+// TelemetryBatch packs multiple records for batch-synchronization over HTTP/2.
+message TelemetryBatch {
+  string batch_id = 1;
+  int64 sent_unix_nano = 2;
+  repeated TelemetryRecord records = 3;
+}
+
+// TelemetryAck confirms receipt of a batch from the Cloud Server.
+message TelemetryAck {
+  bool success = 1;
+  int32 received_count = 2;
+  string message = 3;
+  int64 server_unix_nano = 4;
+}
+
+// TelemetryService defines the gRPC contract between edge-daemon and cloud-grpc-server.
+service TelemetryService {
+  rpc SendBatch (TelemetryBatch) returns (TelemetryAck);
+  rpc StreamBatches (stream TelemetryBatch) returns (stream TelemetryAck);
+}

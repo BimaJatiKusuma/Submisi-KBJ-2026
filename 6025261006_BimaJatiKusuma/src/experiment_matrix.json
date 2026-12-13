@@ -1,0 +1,148 @@
+{
+  "metadata": {
+    "project": "Edge-to-Cloud Offline-First Telemetry Synchronization PoC",
+    "target_hardware": "Intel Core i7-13650HX (Isolated Gracemont E-Core 8 / CPU 14)",
+    "container_limits": {
+      "cpu": "1.0 vCPU",
+      "memory": "512 MB"
+    },
+    "protocols": [
+      "MQTT_JSON",
+      "MQTT_PROTO",
+      "REST_JSON",
+      "REST_PROTO",
+      "GRPC_PROTO"
+    ],
+    "default_seed": 42
+  },
+  "campaigns": {
+    "smoketest": {
+      "name": "Campaign 0: System Integrity Smoketest",
+      "description": "Fast end-to-end verification across all 5 protocols to ensure database, network proxy, and ingestion services operate with 0 errors.",
+      "estimated_duration_minutes": 3,
+      "scenarios": [
+        {
+          "scenario_id": "SMOKE-ALL",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [500],
+          "phase_durations": "3s/3s/4s",
+          "trials": 1,
+          "sequence_order": "default",
+          "wan_bw_kbps": 0,
+          "wan_rtt_ms": 0,
+          "output_csv": "results_smoketest_matrix.csv"
+        }
+      ]
+    },
+    "batch_ablation": {
+      "name": "Campaign 1: Parameter Sizing Calibration & Ablation (B in {100, 500, 1000, 2000})",
+      "description": "Exploratory ablation study to discover the Pareto-optimal knee point (B=500) before locking it as the controlled baseline for protocol comparisons (RQ2 & RQ3).",
+      "estimated_duration_minutes": 150,
+      "scenarios": [
+        {
+          "scenario_id": "BATCH-ABLATION-LAN",
+          "label": "Batch Calibration on LAN (B=100, 500, 1000, 2000)",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [100, 500, 1000, 2000],
+          "phase_durations": "40s/60s/60s",
+          "trials": 2,
+          "sequence_order": "default",
+          "wan_bw_kbps": 0,
+          "wan_rtt_ms": 0,
+          "output_csv": "results_matrix_batch_sensitivity_lan.csv"
+        },
+        {
+          "scenario_id": "BATCH-ABLATION-WAN",
+          "label": "Batch Calibration on 20 Mbps WAN (B=100, 500, 1000, 2000)",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [100, 500, 1000, 2000],
+          "phase_durations": "40s/60s/60s",
+          "trials": 2,
+          "sequence_order": "default",
+          "wan_bw_kbps": 2500,
+          "wan_rtt_ms": 15,
+          "output_csv": "results_matrix_batch_sensitivity_wan.csv"
+        }
+      ]
+    },
+    "baseline_lan": {
+      "name": "Campaign 2: Primary Factorial Evaluation on LAN (Locked B=500)",
+      "description": "Tests all 5 protocol configurations under high-speed unconstrained link with locked Pareto batch size B=500 to isolate serialization CPU cost from database I/O floor (RQ1).",
+      "estimated_duration_minutes": 120,
+      "scenarios": [
+        {
+          "scenario_id": "LAN-MAIN-500",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [500],
+          "phase_durations": "120s/180s/180s",
+          "trials": 3,
+          "sequence_order": "default",
+          "wan_bw_kbps": 0,
+          "wan_rtt_ms": 0,
+          "output_csv": "results_matrix_lan_main.csv"
+        }
+      ]
+    },
+    "wan_spectrum": {
+      "name": "Campaign 3: WAN Impairment & Delay Spectrum (Locked B=500)",
+      "description": "Evaluates the Dual-Regime Bottleneck Shift across three realistic wide-area wireless backhauls with locked B=500: 4G/LTE, Degraded 3G, and Rural Satellite (RQ2).",
+      "estimated_duration_minutes": 180,
+      "scenarios": [
+        {
+          "scenario_id": "WAN-4G-LTE",
+          "label": "Typical 4G/LTE Backhaul (20 Mbps, 15ms RTT, jitter 3ms)",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [500],
+          "phase_durations": "60s/120s/120s",
+          "trials": 3,
+          "sequence_order": "default",
+          "wan_bw_kbps": 2500,
+          "wan_rtt_ms": 15,
+          "output_csv": "results_matrix_wan_4g.csv"
+        },
+        {
+          "scenario_id": "WAN-DEGRADED-3G",
+          "label": "Congested 3G / High-Jitter Link (10 Mbps, 30ms RTT, jitter 6ms)",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [500],
+          "phase_durations": "60s/120s/120s",
+          "trials": 3,
+          "sequence_order": "default",
+          "wan_bw_kbps": 1250,
+          "wan_rtt_ms": 30,
+          "output_csv": "results_matrix_wan_3g.csv"
+        },
+        {
+          "scenario_id": "WAN-HARSH-SATELLITE",
+          "label": "Harsh Satellite / LEO Backhaul (5 Mbps, 60ms RTT, jitter 12ms)",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [500],
+          "phase_durations": "60s/120s/120s",
+          "trials": 3,
+          "sequence_order": "default",
+          "wan_bw_kbps": 625,
+          "wan_rtt_ms": 60,
+          "output_csv": "results_matrix_wan_sat.csv"
+        }
+      ]
+    },
+    "workload_robustness": {
+      "name": "Campaign 4: MOT20 Crowd Density Sequence Invariance (Locked B=500)",
+      "description": "Tests sequence permutation across default, reverse, and random MOT20 sequences under locked B=500 to prove performance metrics are resilient to crowd fluctuation.",
+      "estimated_duration_minutes": 90,
+      "scenarios": [
+        {
+          "scenario_id": "SEQ-PERMUTATION",
+          "protocols": ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"],
+          "batch_sizes": [500],
+          "phase_durations": "40s/60s/60s",
+          "trials": 2,
+          "sequence_order": "default,reverse,random",
+          "wan_bw_kbps": 2500,
+          "wan_rtt_ms": 15,
+          "output_csv": "results_matrix_workload_robustness.csv"
+        }
+      ]
+    }
+  }
+}

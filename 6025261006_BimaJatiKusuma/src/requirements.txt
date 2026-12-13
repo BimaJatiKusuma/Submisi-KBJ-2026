@@ -1,0 +1,8 @@
+# Host-side Python dependencies for statistical analysis and plotting.
+# Tested with Python 3.10.11 (compatible with Python 3.10+).
+# Note: Experiment orchestration (main.py --campaign / --custom) uses only Python standard library
+# plus Docker CLI; the packages below are used by main.py --analyze / --plot and src/analysis/*.py.
+numpy>=2.0.0,<3.0.0
+pandas>=2.2.0,<3.0.0
+matplotlib>=3.9.0,<4.0.0
+scipy>=1.14.0,<2.0.0

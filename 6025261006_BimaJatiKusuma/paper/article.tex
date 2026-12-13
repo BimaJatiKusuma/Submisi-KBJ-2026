@@ -1,0 +1,334 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+
+\begin{document}
+
+\title{Comparative Study of Offline-First Edge Telemetry Recovery Across MQTT, gRPC, and HTTP REST}
+
+\author{\IEEEauthorblockN{Bima Jati Kusuma}
+\IEEEauthorblockA{\textit{Department of Informatics Engineering} \\
+\textit{Institut Teknologi Sepuluh Nopember}\\
+Surabaya, Indonesia \\
+6025261006@student.its.ac.id}}
+
+\maketitle
+
+\begin{abstract}
+Smart-camera edge gateways often run object detection and tracking locally and send only compact metadata to the cloud. When the network drops, a constrained gateway ($1.0\text{ vCPU}$, $512\text{ MB RAM}$) must save hundreds of thousands of tracking records to disk and upload them once the connection returns. Previous protocol studies rarely test persistent offline queues or measure gateway CPU and memory across different batch sizes. They also often compare MQTT with JSON directly against gRPC with Protobuf, making it hard to separate transport overhead from data encoding. We build a Go telemetry daemon with a local SQLite write-ahead logging (WAL) queue that sends fixed-size batches and waits for an acknowledgement before marking records as synced. We evaluate it across 175 runs using 25 FPS MOT20 tracking data in two stages. First, we test batch sizes $B$ from 100 to 2000 records on LAN and 4G LTE links. Raising $B$ from 100 to 500 cuts 4G Protobuf recovery time by $78.5\%\text{--}81.0\%$, but $B = 2000$ pushes LAN peak CPU to $99.97\%$ and 4G peak CPU up to $50.9\%$. Memory stays below $26\text{ MB}$ in every run, so we set $B = 500$ as the baseline. Next, at $B = 500$, we compare five protocol setups (MQTT v5 and HTTP/1.1 REST with JSON or Protobuf, plus gRPC with Protobuf) across LAN, 4G LTE, degraded 3G, and Low Earth Orbit (LEO) satellite links. On LAN, SQLite disk I/O takes up to $81.54\%$ of each batch cycle, so all three Protobuf protocols finish in nearly the same time ($12.80\text{--}13.25\text{ s}$). On slower WAN links, payload format matters much more than transport choice. Using Protobuf instead of JSON cuts 4G recovery time by $48.74\%$ and clears 3G backlogs within $120\text{ s}$ when JSON misses the target. Over LEO satellite links, Protobuf keeps the queue draining ($\rho < 1$, $82.27\%$ higher sync rate), while JSON queues keep growing ($\rho > 1$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Edge--Cloud Continuum, offline-first architecture, batch payload calibration, CPU/memory profiling, MQTT v5, gRPC, HTTP REST, Protocol Buffers vs.\ JSON, recovery latency, SQLite WAL, MOT20.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Smart-city and visual analytics gateways often run object detection and multi-object tracking directly on the edge device and send only compact metadata, such as frame numbers, object IDs, and bounding boxes, to the cloud~\cite{satyanarayanan2017emergence}. Sending metadata instead of raw video saves a large amount of bandwidth, but field gateways connected over cellular or satellite networks still face complete signal dropouts~\cite{chen2021reid}. For example, a busy intersection camera running at $25$ frames per second (FPS) can track up to $246$ pedestrians in a single frame, as seen in the MOT20 benchmark~\cite{dendorfer2020mot20}. When a connection drops for two minutes, collaborative offloading frameworks such as \emph{Edgent} stop working altogether~\cite{li2020edgeai}. Snapshot-based tools such as \emph{Esiur} drop intermediate frames and break continuous tracking paths~\cite{zamil2026esiur}. Keeping all unsent records in RAM is also risky on small edge gateways limited to $1.0\text{ vCPU}$ and $512\text{ MB RAM}$, where large backlogs can trigger out-of-memory crashes~\cite{lascanorivera2026digitaltwins}.
+
+Avoiding data loss during outages requires saving telemetry locally on disk until the link returns~\cite{hariharan2025waterquality}. Once the network comes back, the gateway must quickly upload hundreds of thousands of stored rows while still recording new $25\text{ FPS}$ frames and leaving enough CPU headroom for local vision tasks~\cite{hsu2024colibri}. Existing studies that compare Message Queuing Telemetry Transport (MQTT), gRPC, and HTTP Representational State Transfer (REST) leave important gaps in this scenario~\cite{kampars2021review}. Most prior benchmarks focus on low-rate or continuous online traffic without long outages and do not test degraded 3G or satellite links~\cite{leinonen2025benchmarking}. In addition, they rarely measure short edge CPU and memory bursts across different batch sizes, and they often compare MQTT with JSON directly against gRPC with Protobuf, which mixes transport behavior with payload format effects~\cite{dasilva2026comparing}.
+
+To study these trade-offs step by step without arbitrary parameter choices, we use a two-stage evaluation. In the first stage (RQ1), we examine how changing the batch size $B \in \{100, 500, 1000, 2000\}$ affects recovery speed, CPU spikes, and memory usage on a constrained gateway ($1.0\text{ vCPU}$, $512\text{ MB RAM}$) over uncapped local-area network (LAN) and 4G LTE links, with the goal of choosing a balanced baseline that avoids CPU saturation. In the second stage (RQ2), we keep that baseline fixed and compare MQTT v5 (Quality of Service 1), HTTP/1.1 REST, and gRPC (HTTP/2 streaming) across JSON and Protobuf encodings in terms of recovery latency, drain throughput, and queue stability over uncapped LAN, 4G LTE, degraded 3G, and Low-Earth Orbit (LEO) satellite links.
+
+This paper makes four main contributions. First, we build and test a Go 1.23 telemetry daemon backed by SQLite3 write-ahead logging (WAL) and acknowledgement-gated batch streaming across 175 controlled runs using MOT20 data. Second, we measure edge CPU and memory behavior at $100\text{ ms}$ intervals across batch sizes from 100 to 2000 records, showing that larger batches speed up WAN recovery at the cost of higher CPU load while resident set size (RSS) memory stays below $26\text{ MB}$, which supports using $B = 500$ as the baseline. Third, we compare five equalized protocol setups (\texttt{MQTT\_JSON}, \texttt{MQTT\_PROTO}, \texttt{REST\_JSON}, \texttt{REST\_PROTO}, and \texttt{GRPC\_PROTO}) across four network tiers to separate transport effects from data encoding. Our results show that local disk I/O makes Protobuf transports perform similarly on LAN, while binary Protobuf encoding drives nearly all recovery gains on WAN links and prevents unstable queue growth over satellite connections. Fourth, we run 30 extra trials with reordered MOT20 sequences to check that these findings hold under different crowd-density patterns. The rest of the paper is organized as follows. Section~II reviews related work, Section~III describes the architecture and experimental setup, Section~IV presents the results and discussion, and Section~V concludes the study.
+
+\section{Related Work}
+
+\subsection{Protocol Benchmarking in the Edge--Cloud Continuum}
+Choosing the right communication protocol between IoT devices, edge gateways, and cloud servers is an important design decision in distributed systems. Kampars \emph{et al.} reviewed application-layer protocols across this continuum and suggested MQTT for bandwidth-limited links while favoring gRPC for gateways with more compute capacity~\cite{kampars2021review}. Their classification gives useful general advice, though it is mainly qualitative and does not measure recovery behavior after prolonged outages. Campolo \emph{et al.} experimentally compared MQTT (\emph{FL-MQTT}) against gRPC (\emph{Flower}) for federated learning on a single-vCPU client under packet loss, observing that gRPC used $19.46\%$ CPU compared with $14.87\%$ for MQTT~\cite{campolo2023federated}. That result shows that transport framing can measurably change CPU usage on small edge nodes, even before large offline backlogs are involved. Leinonen compared MQTT (QoS 0, 1, and 2), unary gRPC, AMQP, ZeroMQ, and CoAP in a hybrid Docker and Kubernetes testbed using synthetic payloads from $150\text{ B}$ to $1\text{ MB}$~\cite{leinonen2025benchmarking}. The experiments showed that per-message MQTT QoS 1 acknowledgements slow down sharply once payloads grow past $64\text{ kB}$ or network round-trip time increases, although measurements focused on online delivery and cloud-side metrics rather than local disk recovery.
+
+More recent protocol benchmarks have studied low-rate sensor streams and adaptive protocol selection. Da Silva \emph{et al.} compared MQTT with JSON against gRPC with Protobuf in a smart-campus setup sending at $0.0017\text{ Hz}$, or one message every ten minutes~\cite{dasilva2026comparing}. Their measurements showed $72\%$ smaller payloads and $56\%$ lower wire traffic for gRPC, but the authors explicitly left high-rate throughput, network outages, and gateway CPU or memory profiling for future work. Because each transport was paired with a different serialization format, it also remained unclear how much of the gain came from Protobuf itself rather than HTTP/2. Nazarevych and Bolesta formulated online protocol switching across gRPC, bidirectional gRPC, MQTT v5, CoAP, and HTTP as a contextual bandit on Raspberry Pi 5B and Pi Zero 2 W ($512\text{ MB RAM}$) with payloads from $256\text{ B}$ to $1\text{ MB}$~\cite{nazarevych2026adaptive}. Their evaluation demonstrated clear HTTP/2 streaming advantages for medium and large messages on constrained hardware, yet only under continuous connectivity. Overall, these studies do not compare JSON and Protobuf inside the same transport across MQTT, REST, and gRPC, nor do they evaluate store-and-forward backlog drainage over degraded cellular and satellite links.
+
+\subsection{State Synchronization and Offline-First Resilience}
+Other studies focus on reliable edge-to-cloud ingestion architectures and tolerance to intermittent connections. Lascano Rivera \emph{et al.} combined MQTT v5 ingestion with internal gRPC microservices inside K3s edge nodes limited to $250\text{m}\text{--}500\text{m}$ CPU and $512\text{ MiB RAM}$ over wired LANs~\cite{lascanorivera2026digitaltwins}. In their architecture, broker queues absorb short pod-autoscaling pauses, which works well on local wired networks but does not protect against complete WAN disconnections. Rossini \emph{et al.} built an Urban Data Mesh that streams smart-camera tracking metadata using MQTT, HTTP/1.1 REST, HTTP/2, and gRPC on multi-core virtual machines ($8$-core/$8\text{ GB}$) under continuous connectivity~\cite{rossini2026datamesh}. While the workload is close to smart-city video telemetry, the abundant host resources and always-on links do not reflect constrained field gateways facing multi-minute blackouts. To handle unstable backhauls, Hariharan and Subash outlined store-and-forward queuing patterns for digital twin gateways so sensor readings survive link drops~\cite{hariharan2025waterquality}. Rusum similarly advocated local crash queues in edge-native applications to keep writes non-blocking when cloud endpoints become unreachable~\cite{rusum2025edgenative}. For general runtime state synchronization, Zamil and Jasim designed \emph{Esiur} on $2$-vCPU virtual machines around snapshot-only reconciliation to keep memory overhead bounded~\cite{zamil2026esiur}. However, snapshot reconciliation retains only the latest object state and discards all intermediate offline updates, which breaks continuous pedestrian trajectories and causes track fragmentation in crowded scenes such as MOT20~\cite{dendorfer2020mot20}.
+
+\subsection{Edge-AI Vision Workloads, Fine-Grained Profiling, and Research Gap}
+Deployments of edge vision gateways illustrate both the constraints of remote links and the importance of fine-grained system monitoring. Chen and Liu built a containerized multi-tier edge computing architecture on Raspberry Pi 4 to run video analytics close to the camera~\cite{chen2021architecture}. In a follow-up person re-identification deployment on Jetson TX2 over satellite links, they showed that compact metadata pipelines can operate over narrow backhauls, while pointing out that resilient local crash logging during outages remained an open challenge~\cite{chen2021reid}. To evaluate post-outage recovery under realistic arrival bursts, our benchmark uses pedestrian tracking records from the MOT20 dataset, which spans over $1.337\text{ million}$ bounding boxes across crowded $25\text{ FPS}$ scenes where losing intermediate frames immediately fractures tracked identities~\cite{dendorfer2020mot20}. On the container systems side, Morabito evaluated container virtualization on edge devices and highlighted disk \texttt{iowait} and virtual-bridge overhead as major factors behind local performance bottlenecks~\cite{morabito2017virtualization}. In a related systems study, Hsu \emph{et al.} developed \emph{Colibri} for $24\text{ FPS}$ edge vision inference and demonstrated that coarse $15\text{ s}$ polling hides short CPU spikes of $2.5\times$ to $7\times$ that only become visible under $10\text{--}100\text{ ms}$ cgroup sampling~\cite{hsu2024colibri}. Following that finding, we poll kernel \texttt{/proc} and Docker cgroup counters every $100\text{ ms}$ ($10\text{ Hz}$) during recovery so brief reconnection bursts are captured accurately.
+
+Overall, these studies leave three clear gaps. First, most protocol benchmarks evaluate sparse telemetry, synthetic online transfers, or uninterrupted smart-city streams, and they often pair MQTT exclusively with JSON and gRPC with Protobuf so transport overhead cannot be separated from payload encoding. Second, edge gateway CPU and memory effects under batch-size scaling are frequently omitted, measured only on cloud servers, or evaluated on unconstrained multi-core machines, whereas fine-grained profilers like \emph{Colibri} focus on steady-state inference rather than post-outage backlog draining~\cite{hsu2024colibri}. Third, existing offline-tolerant designs either drop intermediate history through snapshot reconciliation or omit quantitative testing across slower 3G and satellite links where queue stability becomes critical. Our two-stage study directly addresses RQ1 and RQ2 under realistic $25\text{ FPS}$ MOT20 traffic on a constrained $1.0\text{ vCPU}$ and $512\text{ MB RAM}$ gateway across uncapped LAN, 4G LTE, degraded 3G, and LEO satellite tiers.
+
+\section{Methodology}
+
+\subsection{Decoupled Offline-First Architecture and Protocol Equalization}
+To shield live $25\text{ FPS}$ vision ingestion from WAN outages, our testbed decouples frame generation from network transmission through a persistent SQLite disk queue (Fig.~\ref{fig:arch}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{fig1_decoupled_architecture.png}
+\caption{Decoupled five-container architecture spanning kernel-shielded E-Cores (Edge), Toxiproxy Layer-4 impairment proxy, and P-Cores (Cloud).}
+\label{fig:arch}
+\end{figure*}
+
+In this pipeline, \texttt{data-generator} pre-loads all four MOT20 sequences (\texttt{MOT20-01}, \texttt{02}, \texttt{03}, and \texttt{05}) into RAM and appends one frame transaction every $40\text{ ms}$ ($25.0\text{ FPS}$) to \texttt{/data/edge\_buffer.db}. The database runs in write-ahead logging mode (\texttt{PRAGMA journal\_mode=WAL; synchronous=NORMAL; busy\_timeout=5000;}) with a composite index \texttt{idx\_telemetry\_status(status, id)}. Using WAL allows the producer to append incoming detections while the synchronization daemon reads older queued rows concurrently, and restricting the connection pool to \texttt{MaxOpenConns=1} eliminates internal SQLite write-lock contention.
+
+On the consumer side, \texttt{edge-daemon} (written in Go 1.23 and bounded by hard Docker cgroup limits of \texttt{cpus: 1.0} and \texttt{mem\_limit: 512m}) runs the ACK-gated bounded-batch loop summarized in Algorithm~\ref{alg:sync}. The batch size parameter $B$ acts as a deliberate flow-control lever: on every cycle, the daemon reads at most the $B$ oldest \texttt{PENDING} rows into memory, marshals them, transmits the batch, and waits up to $2\text{ s}$ for an application-layer acknowledgement. Only after receiving a valid receipt does it transition those records to \texttt{SYNCED} via a single range update (\texttt{BETWEEN id\_min AND id\_max}, with an \texttt{IN (...)} fallback). If the link drops mid-flight---for instance, when a cellular modem enters a tunnel---the daemon leaves the rows marked \texttt{PENDING} (guaranteeing zero data loss), tears down and resets stateful sockets or streams, and retries every $50\text{ ms}$ until service resumes. Because no query ever pulls more than $B$ records at once, Go heap allocation stays proportional to $\mathcal{O}(B)$ regardless of how many hundreds of thousands of rows accumulate on disk.
+
+\begin{algorithm}[t]
+\caption{ACK-Gated Bounded-Batch Synchronization Loop (\texttt{edge-daemon})}
+\label{alg:sync}
+\begin{algorithmic}[1]
+\scriptsize
+\REQUIRE SQLite WAL \texttt{db}, batch limit $B$, driver $p \in \{\text{MQTT\_JSON}, \text{MQTT\_PROTO}, \text{REST\_JSON}, \text{REST\_PROTO}, \text{GRPC\_PROTO}\}$
+\WHILE{context not cancelled}
+    \STATE $\text{rows}, t_{\text{read}} \leftarrow \text{fetchPendingBatch}(\text{db}, B)$ \COMMENT{\texttt{ORDER BY id ASC LIMIT B}}
+    \IF{$|\text{rows}| = 0$}
+        \STATE $\text{updateMetricsSnapshot}()$; $\text{sleep}(10\text{ ms})$; \textbf{continue}
+    \ENDIF
+    \STATE $\text{pBytes}, \text{wBytes}, t_{\text{ser}}, t_{\text{net}}, \text{err} \leftarrow \text{transmitBatch}(p, \text{rows})$
+    \IF{$\text{err} \neq \text{nil}$}
+        \STATE $\text{inOutage} \leftarrow \text{true}$; $\text{sleep}(50\text{ ms})$; \textbf{continue} \COMMENT{$0\%$ loss; reset socket}
+    \ENDIF
+    \IF{$\text{inOutage}$}
+        \STATE $\text{markRecoveryStart}()$; $\text{inOutage} \leftarrow \text{false}$
+    \ENDIF
+    \STATE $t_{\text{upd}} \leftarrow \text{markBatchSynced}(\text{db}, \text{rows})$ \COMMENT{\texttt{BETWEEN minID, maxID}}
+    \STATE $\text{accumulateMicroLatencies}(t_{\text{read}}, t_{\text{ser}}, t_{\text{net}}, t_{\text{upd}}, \text{pBytes}, \text{wBytes})$
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+
+To avoid confounding transport framing with serialization efficiency, Table~\ref{tab:drivers} pairs MQTT v5 (QoS 1) and HTTP/1.1 REST with both JSON and Protobuf alongside gRPC (HTTP/2 bidirectional streaming) with Protobuf. This $2 \times 2 + 1$ equalized matrix lets Stage~2 measure the effect of swapping encoding within an identical transport (\texttt{MQTT\_JSON} vs.\ \texttt{MQTT\_PROTO}, and \texttt{REST\_JSON} vs.\ \texttt{REST\_PROTO}) separately from the effect of changing transport while holding binary encoding constant (\texttt{MQTT\_PROTO} vs.\ \texttt{REST\_PROTO} vs.\ \texttt{GRPC\_PROTO}).
+
+\begin{table}[t]
+\centering
+\caption{Equalized Protocol Driver Matrix (MQTT vs.\ HTTP REST vs.\ gRPC)}
+\label{tab:drivers}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Driver} & \textbf{Transport \& Framing} & \textbf{Serialization} & \textbf{App-Layer ACK} \\
+\midrule
+\texttt{MQTT\_JSON} & MQTT v5 TCP (\texttt{QoS=1}) & Textual JSON (\texttt{encoding/json}) & \texttt{PUBACK} ($<0\text{x}80$) \\
+\texttt{MQTT\_PROTO} & MQTT v5 TCP (\texttt{QoS=1}) & Binary Protobuf (\texttt{proto.Marshal}) & \texttt{PUBACK} ($<0\text{x}80$) \\
+\texttt{REST\_JSON} & HTTP/1.1 \texttt{POST} (Keep-Alive) & Textual JSON (\texttt{app/json}) & \texttt{200 OK} + JSON Ack \\
+\texttt{REST\_PROTO} & HTTP/1.1 \texttt{POST} (Keep-Alive) & Binary Protobuf (\texttt{x-protobuf}) & \texttt{200 OK} + JSON Ack \\
+\texttt{GRPC\_PROTO} & gRPC Bidi Stream (HTTP/2) & Binary Protobuf (\texttt{StreamBatches}) & Sync \texttt{TelemetryAck} \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\noindent
+{\scriptsize\emph{Shared invariants:} $2\text{ s}$ publish/RPC timeout, $50\text{ ms}$ outage retry poll, and persistent connection reuse (MQTT \texttt{KeepAlive=10 s}, REST \texttt{MaxIdleConnsPerHost=100}, \texttt{IdleConnTimeout=90 s}, gRPC $1.5\text{ s}$ dial). On \texttt{GRPC\_PROTO}, $T_{\text{ser}}$ instruments \texttt{proto.Size()} validation prior to internal HTTP/2 framing inside \texttt{stream.Send()}, whereas \texttt{MQTT\_PROTO}/\texttt{REST\_PROTO} explicitly time \texttt{proto.Marshal()}; both are captured inside end-to-end $T_{\text{batch}}$.}
+\end{table}
+
+\subsection{Analytical Formulation: Recovery Latency, Throughput, and Queue Stability}
+Let $\bar{\lambda}_{P3}$ denote the mean live arrival rate ($\text{rows/s}$) during Phase-3 recovery after a blackout that accumulated an initial backlog of $Q(t_{\text{up}})$ rows. Each synchronized batch of $B$ records passes through four sequential delays---reading from SQLite and committing acknowledgements ($T_{\text{sql\_io}}$), serializing rows into wire bytes ($T_{\text{ser}}$), and crossing the network until an application ACK returns ($T_{\text{net}}$):
+\begin{equation}
+T_{\text{batch}}(p, B) = \underbrace{T_{\text{sql\_read}}(B) + T_{\text{sql\_upd}}(B)}_{T_{\text{sql\_io}}(B)} + T_{\text{ser}}(p, B) + \underbrace{\left(\text{RTT}_{\text{link}} + \frac{B \cdot s_{\text{row}}(p) + H_{\text{proto}}(p)}{C_{\text{link}}} + T_{\text{ack}}(p)\right)}_{T_{\text{net}}(p, B)}.
+\label{eq:tbatch}
+\end{equation}
+Here, $\text{RTT}_{\text{link}}$ is the link round-trip time, $s_{\text{row}}(p)$ is the encoded size per record, $H_{\text{proto}}(p)$ captures per-batch protocol header overhead, $C_{\text{link}}$ is available link capacity, and $T_{\text{ack}}(p)$ is receipt processing time. This cycle time defines the daemon's gross drain capacity $\mu(p, B) = B / T_{\text{batch}}(p, B)$ and queueing utilization $\rho(p, B) = \bar{\lambda}_{P3} / \mu(p, B)$. When $\rho < 1$, the link retains surplus capacity ($\mu - \bar{\lambda}_{P3}$) to shrink the outage queue, giving the expected recovery latency:
+\begin{equation}
+\mathcal{L}_{\text{rec}}(p, B) = \frac{Q(t_{\text{up}})}{\mu(p, B) - \bar{\lambda}_{P3}} \quad \text{iff} \quad \rho(p, B) < 1.
+\label{eq:lrec}
+\end{equation}
+Equations~\eqref{eq:tbatch} and~\eqref{eq:lrec} frame both experimental stages. In Stage~1 (RQ1), small batches ($B = 100$) pay a full $\text{RTT}_{\text{link}}$ wait too often on WANs, whereas large batches ($B = 2000$) eliminate idle network gaps and concentrate disk and serialization work onto the single edge core---most intensely on uncapped LANs where $C_{\text{link}} \to \infty$---even while bounded \texttt{LIMIT B} reads keep memory at $\mathcal{O}(B)$. In Stage~2 (RQ2) at calibrated $B$, fast local links make $T_{\text{sql\_io}}(B)$ the dominant bottleneck, whereas constrained WANs elevate the wire term $s_{\text{row}}(p)/C_{\text{link}}$ until verbose encodings push $\mu \le \bar{\lambda}_{P3}$ ($\rho \ge 1$) and force unbounded backlog growth ($dQ/dt > 0$).
+
+\subsection{Kernel-Shielded Testbed and Two-Stage Sequential Experimental Design}
+All experiments ran through \texttt{src/main.py} on Ubuntu Linux atop a 13th Gen Intel Core i7-13650HX locked to the \texttt{performance} frequency governor (\texttt{src/docker-compose.yml}). To prevent background operating-system scheduler ticks and cache eviction from distorting sub-second measurements, we booted Linux with \texttt{isolcpus=14,16 nohz\_full=14,16 rcu\_nocbs=14,16} and pinned \texttt{edge-daemon} (\texttt{cpuset 14}, Gracemont Cluster 1 L2) separately from \texttt{data-generator} (\texttt{cpuset 16}, Cluster 2 L2). The network impairment proxy (\texttt{Toxiproxy} v2.9.0 on \texttt{cpuset 2}), cloud Go server (\texttt{cpuset 4}), and Mosquitto v2 broker (\texttt{cpuset 6}) resided on isolated Raptor Cove P-Cores. Kernel \texttt{/proc} and Docker cgroup counters were polled every $100\text{ ms}$ ($10\text{ Hz}$) throughout Phase-3 recovery (and every $250\text{ ms}$ during Phases 1 and 2).
+
+An exhaustive Cartesian sweep across every batch size, protocol, network tier, and workload ordering would require $720$ trials ($\approx 48\text{ h}$). Instead, \texttt{experiment\_matrix.json} organizes $175$ controlled runs---preceded by a $5$-run LAN smoketest (C0)---into a two-stage sequential factorial design (Table~\ref{tab:matrix}).
+
+\begin{table}[t]
+\centering
+\caption{Two-Stage Experimental Matrix (175 Controlled Runs)}
+\label{tab:matrix}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Campaign} & \textbf{Network Profile \& Cycle (P1/P2/P3)} & \textbf{Design Parameters} & \textbf{Runs} \\
+\midrule
+\textbf{C0: Smoketest} & Uncapped LAN ($3\text{s}/3\text{s}/4\text{s}$) & $B=500, N=1$ & $5$ \\
+\textbf{C1: Batch Abl.} & LAN \& 4G LTE ($40\text{s}/60\text{s}/60\text{s}$) & $B \in \{100,500,1\text{k},2\text{k}\}, N=2$ & $80$ \\
+\textbf{C2: LAN Main} & Uncapped LAN ($120\text{s}/180\text{s}/180\text{s}$) & Locked $B=500, N=3$ (seeds 42--44) & $15$ \\
+\textbf{C3: WAN Tiers} & 4G/3G/Sat ($60\text{s}/120\text{s}/120\text{s}$) & Locked $B=500, N=3$ & $45$ \\
+\textbf{C4: Stress Check} & 4G LTE ($40\text{s}/60\text{s}/60\text{s}$) & \texttt{def/rand/rev}, $B=500, N=2$ & $30$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Stage~1 (C1, $80$ runs) addresses RQ1 by sweeping $B \in \{100, 500, 1000, 2000\}$ across two opposing link regimes: uncapped LAN ($40$ runs) and 4G LTE WAN ($40$ runs). Bracketing these two endpoints defines both physical boundaries of batch sizing without redundant sweeps on slower tiers: uncapped LAN exposes the unthrottled edge CPU and SQLite I/O ceiling where wire waits vanish, while 4G LTE exposes the balance between RTT amortization and payload growth. Extending $B \in \{100, 2000\}$ onto 3G and satellite links is unnecessary because $B = 100$ degrades monotonically under $2\times\text{--}4\times$ higher RTT ($30\text{--}60\text{ ms}$), whereas $B = 2000$ ($\sim 120\text{--}292\text{ KB}$ per batch) crosses MQTT QoS~1's $64\text{ kB}$ degradation threshold~\cite{leinonen2025benchmarking} and risks triggering $2\text{ s}$ timeouts over a $5\text{ Mbps}$ channel. Stage~1 calibrates $B = 500$ ($\sim 30\text{ KB}$ Protobuf / $\sim 73\text{ KB}$ JSON) and passes it directly into Stage~2.
+
+Stage~2 locks $B = 500$ to resolve RQ2 across all five equalized protocol configurations. Campaign~C2 ($15$ runs) evaluates million-row recovery over an uncapped LAN, and Campaign~C3 ($45$ runs) tests progressive WAN degradation across 4G LTE ($20\text{ Mbps}, 15\text{ ms}\pm 3\text{ ms}$), degraded 3G ($10\text{ Mbps}, 30\text{ ms}\pm 6\text{ ms}$), and LEO satellite ($5\text{ Mbps}, 60\text{ ms}\pm 12\text{ ms}$) profiles, profiling edge CPU and RSS continuously across every link. Finally, Campaign~C4 ($30$ runs on 4G LTE) checks whether protocol rankings and $100\text{ ms}$ burst profiles remain invariant when MOT20 sequences arrive in \texttt{default}, \texttt{random}, or dense \texttt{reverse} order.
+
+When a protocol fails to empty its queue within the $120\text{ s}$ recovery window (\texttt{final\_pending\_rows} $> 0$, as occurs for JSON on 3G and all drivers on satellite), \texttt{src/analysis/analyze\_factorial\_matrix.py} derives the exact effective Phase-3 sync rate $\mu_{\text{eff}} = (\text{total\_synced\_rows} - S_{P1}) / 120.0$ from Phase-1 completion counts ($S_{P1} \approx 90{,}771\text{--}90{,}850$), cross-checked against $100\text{ ms}$ time-series logs.
+
+\section{Results and Discussion}
+
+\subsection{Stage 1: Batch Payload Scaling, Edge CPU Spikes, and Memory Bounds (RQ1)}
+Campaign~1 sweeps batch limits from $B = 100$ to $B = 2000$ across uncapped LAN and 4G LTE links, scaling per-batch payload size twentyfold (Table~\ref{tab:stage1}, Figs.~\ref{fig:ablation}--\ref{fig:microburst}). Together, the sweep results and $100\text{ ms}$ resource traces uncover a clear split between processor demand and memory behavior.
+
+\begin{table*}[t]
+\centering
+\caption{Stage-1 Batch Payload Sensitivity: Recovery, Peak CPU, and Peak RSS Across LAN \& 4G LTE ($N = 2$ Mean: Lat [s] / Tput [r/s] / PkCPU [\%] / PkRSS [MB])}
+\label{tab:stage1}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Protocol} & \textbf{$B = 100$ (6.0 / 14.6 KB)} & \textbf{$B = 500$ (30.0 / 72.9 KB)} & \textbf{$B = 1000$ (60.0 / 145.5 KB)} & \textbf{$B = 2000$ (120.0 / 291.6 KB)} \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{Uncapped LAN (C1A) ($0\text{ ms}$)}}} \\
+\texttt{MQTT\_JSON} & $2.26$ / $53.5\text{k}$ / $94.3\%$ / $23.6$ & $1.76$ / $68.0\text{k}$ / $95.7\%$ / $23.5$ & $1.69$ / $70.9\text{k}$ / $97.3\%$ / $23.5$ & $1.64$ / $72.9\text{k}$ / $99.1\%$ / $23.5$ \\
+\texttt{MQTT\_PROTO} & $2.27$ / $53.2\text{k}$ / $94.4\%$ / $23.7$ & $1.70$ / $70.4\text{k}$ / $96.7\%$ / $24.0$ & $1.58$ / $75.7\text{k}$ / $98.4\%$ / $24.3$ & $1.54$ / $77.3\text{k}$ / $99.97\%$ / $24.2$ \\
+\texttt{REST\_JSON} & $2.99$ / $40.8\text{k}$ / $84.3\%$ / $23.9$ & $2.09$ / $57.4\text{k}$ / $84.9\%$ / $23.8$ & $1.94$ / $61.8\text{k}$ / $86.7\%$ / $24.0$ & $1.88$ / $63.7\text{k}$ / $88.7\%$ / $23.8$ \\
+\texttt{REST\_PROTO} & $2.61$ / $46.5\text{k}$ / $89.6\%$ / $24.3$ & $1.73$ / $69.3\text{k}$ / $93.7\%$ / $24.2$ & $1.62$ / $73.9\text{k}$ / $96.5\%$ / $24.4$ & $1.59$ / $75.0\text{k}$ / $97.2\%$ / $24.5$ \\
+\texttt{GRPC\_PROTO} & $2.28$ / $53.0\text{k}$ / $94.4\%$ / $25.4$ & $1.75$ / $68.6\text{k}$ / $94.2\%$ / $25.3$ & $1.59$ / $75.1\text{k}$ / $96.9\%$ / $25.3$ & $1.64$ / $73.0\text{k}$ / $96.8\%$ / $25.0$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{4G LTE WAN (C1B) ($20\text{ Mbps} / 15\text{ ms}$)}}} \\
+\texttt{MQTT\_JSON} & $37.41$ / $5.1\text{k}$ / $25.9\%$ / $23.4$ & $12.52$ / $11.3\text{k}$ / $37.8\%$ / $23.3$ & $11.47$ / $12.1\text{k}$ / $39.0\%$ / $23.4$ & $10.73$ / $12.8\text{k}$ / $38.0\%$ / $23.6$ \\
+\texttt{MQTT\_PROTO} & $37.30$ / $5.1\text{k}$ / $25.3\%$ / $23.7$ & $8.02$ / $16.5\text{k}$ / $47.6\%$ / $23.8$ & $5.83$ / $21.9\text{k}$ / $49.9\%$ / $24.0$ & $5.28$ / $24.0\text{k}$ / $50.9\%$ / $24.1$ \\
+\texttt{REST\_JSON} & $43.21$ / $4.7\text{k}$ / $23.6\%$ / $23.9$ & $13.04$ / $10.9\text{k}$ / $33.1\%$ / $23.5$ & $11.91$ / $11.7\text{k}$ / $33.2\%$ / $23.7$ & $11.03$ / $12.5\text{k}$ / $34.6\%$ / $23.7$ \\
+\texttt{REST\_PROTO} & $39.64$ / $4.9\text{k}$ / $24.7\%$ / $23.9$ & $7.54$ / $17.4\text{k}$ / $47.7\%$ / $24.2$ & $5.81$ / $22.0\text{k}$ / $48.7\%$ / $24.4$ & $5.30$ / $23.9\text{k}$ / $49.4\%$ / $24.3$ \\
+\texttt{GRPC\_PROTO} & $37.64$ / $5.1\text{k}$ / $25.9\%$ / $25.1$ & $7.53$ / $17.4\text{k}$ / $48.6\%$ / $24.9$ & $5.79$ / $22.0\text{k}$ / $50.6\%$ / $25.0$ & $5.28$ / $24.0\text{k}$ / $50.5\%$ / $25.0$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+At the smallest batch limit ($B = 100$), frequent $15\text{ ms}$ RTT acknowledgement cycles leave the daemon waiting on the wire during 4G recovery. That idle pacing holds peak CPU near a quarter of a core, but drags drainage past $37\text{ s}$ across every driver (Table~\ref{tab:stage1}). Raising the batch limit to $B = 500$ amortizes those network waits effectively, cutting 4G Protobuf recovery latency by $78.5\%\text{--}81.0\%$ while pushing gains close to saturation by $B = 1000$. The trade-off appears immediately on the processor: removing network idle gaps allows SQLite page reads and serialization to execute almost continuously, nearly doubling 4G peak CPU into the $48\%\text{--}51\%$ range for Protobuf---a sharp jump that appears the moment connectivity returns (Fig.~\ref{fig:microburst}b) and warrants isolating the daemon from co-located vision inference. On an uncapped LAN---where wire pacing disappears completely---pushing to $B = 2000$ drives peak CPU to $99.97\%$ while yielding negligible throughput benefit on MQTT and a slight regression on gRPC (Fig.~\ref{fig:ablation}).
+
+Memory behaves very differently (Table~\ref{tab:stage1}, Fig.~\ref{fig:microburst}c). Even as batch payloads grow twentyfold and multi-minute blackouts buffer hundreds of thousands of pending rows on disk, daemon peak RSS never spikes, remaining below $26\text{ MB}$ (under $5.1\%$ of the $512\text{ MB}$ limit) across every tested workload. Because each \texttt{LIMIT B} query loads only a single active batch into Go heap memory regardless of disk backlog depth, the store-and-forward queue decouples RAM consumption from outage duration; choosing gRPC over MQTT adds only a small static footprint for HTTP/2 stream buffers. With memory exhaustion ruled out, tuning $B$ simplifies to a latency-versus-CPU trade-off. The interval $B \in [500, 1000]$ captures nearly all of the WAN latency reduction without crossing into single-core LAN saturation, establishing $B = 500$ as the calibrated baseline for Stage~2.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_batch_ablation_5way.png}
+\caption{5-way batch payload ablation across uncapped LAN and 4G LTE WAN ($B \in \{100, 500, 1000, 2000\}$).}
+\label{fig:ablation}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_workload_100ms_cpu_ram_5way.png}
+\caption{High-resolution $100\text{ ms}$ backlog drain, CPU reconnection microbursts, and flat $\mathcal{O}(B)$ RSS memory footprint during reverse 4G burst ($B = 500$).}
+\label{fig:microburst}
+\end{figure*}
+
+\subsection{Stage 2: Transport Framing vs.\ Payload Encoding on Uncapped LAN and 4G LTE (RQ2)}
+Holding $B = 500$ fixed, Table~\ref{tab:primary} compares all five equalized drivers on an uncapped LAN ($\sim 804.7\text{k}$ outage backlog) and a 4G LTE WAN ($\sim 292.9\text{k}$ backlog), two regimes where every configuration achieved $100\%$ delivery with zero pending records.
+
+\begin{table*}[t]
+\centering
+\caption{Stage-2 Protocol Comparison: Uncapped LAN (C2) vs.\ 4G LTE WAN (C3A) ($B = 500$, $N = 3$, Mean $\pm$ SD)}
+\label{tab:primary}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Protocol} & \textbf{Recovery Latency (s)} & \textbf{Throughput (rows/s)} & \textbf{Wire Vol.\ (MB)} & \textbf{Dominant Share} & \textbf{Peak CPU / RSS} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{\textbf{Uncapped LAN ($1.558\text{M}$ rows / $804.7\text{k}$ BL)}}} \\
+\texttt{MQTT\_JSON} & $13.167 \pm 0.325$ & $64{,}387 \pm 1{,}525$ & $234.41$ & $78.35\%$ I/O & $97.17\%$ / $24.09\text{ MB}$ \\
+\textbf{\texttt{MQTT\_PROTO}} & $\mathbf{12.804 \pm 0.281}$ & $\mathbf{66{,}115 \pm 1{,}373}$ & $97.16$ & $\mathbf{81.54\%}$ I/O & $96.92\%$ / $24.85\text{ MB}$ \\
+\texttt{REST\_JSON} & $15.528 \pm 0.313$ & $55{,}091 \pm 1{,}057$ & $236.65$ & $69.03\%$ I/O & $85.39\%$ / $24.50\text{ MB}$ \\
+\texttt{REST\_PROTO} & $13.249 \pm 0.037$ & $63{,}988 \pm 173$ & $99.88$ & $78.45\%$ I/O & $94.73\%$ / $25.22\text{ MB}$ \\
+\texttt{GRPC\_PROTO} & $13.115 \pm 0.345$ & $64{,}629 \pm 1{,}602$ & $\mathbf{97.13}$ & $80.02\%$ I/O & $94.33\%$ / $25.95\text{ MB}$ \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{\textbf{4G LTE WAN ($1.022\text{M}$ rows / $292.9\text{k}$ BL)}}} \\
+\texttt{MQTT\_JSON} & $40.365 \pm 0.473$ & $10{,}662 \pm 85$ & $152.76$ & $73.67\%$ Net & $38.47\%$ / $23.12\text{ MB}$ \\
+\texttt{MQTT\_PROTO} & $21.301 \pm 0.104$ & $17{,}151 \pm 65$ & $63.87$ & $70.35\%$ Net & $48.47\%$ / $23.77\text{ MB}$ \\
+\texttt{REST\_JSON} & $43.232 \pm 0.033$ & $10{,}179 \pm 7$ & $153.86$ & $75.65\%$ Net & $34.12\%$ / $23.23\text{ MB}$ \\
+\texttt{REST\_PROTO} & $22.189 \pm 0.676$ & $16{,}613 \pm 402$ & $65.03$ & $70.76\%$ Net & $47.44\%$ / $24.10\text{ MB}$ \\
+\textbf{\texttt{GRPC\_PROTO}} & $\mathbf{20.784 \pm 0.075}$ & $\mathbf{17{,}492 \pm 50}$ & $\mathbf{63.52}$ & $72.06\%$ Net & $48.38\%$ / $24.94\text{ MB}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On a fast local network, switching protocols barely moves the needle. Although Protobuf reduces total wire volume by roughly $58\%$ relative to JSON, micro-latency decomposition (Fig.~\ref{fig:decomp}a) reveals that local SQLite reads and acknowledgement commits absorb $69.03\%\text{--}81.54\%$ of each batch cycle, leaving wire transfer and serialization as minor contributors. Because storage sets the pace, \texttt{MQTT\_PROTO}, \texttt{GRPC\_PROTO}, \texttt{MQTT\_JSON}, and \texttt{REST\_PROTO} cluster tightly around $12.80\text{--}13.25\text{ s}$, with even \texttt{MQTT\_PROTO} versus \texttt{MQTT\_JSON} differing by only $2.76\%$ (Table~\ref{tab:primary}). Only \texttt{REST\_JSON} trails noticeably ($15.53\text{ s}$), held back by HTTP/1.1 textual framing overhead.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_factorial_decomposition.png}
+\caption{Micro-latency decomposition ($T_{\text{read}} + T_{\text{ser}} + T_{\text{net}} + T_{\text{commit}}$) comparing (a) uncapped LAN ($0\text{ ms}$ RTT, I/O-bound) and (b) 4G LTE WAN ($20\text{ Mbps}$, $15\text{ ms}$ RTT, network-bound) at $B = 500, N = 3$.}
+\label{fig:decomp}
+\end{figure*}
+
+Moving onto 4G LTE flips the bottleneck cleanly from disk to network (Fig.~\ref{fig:decomp}b), where wire transit accounts for more than $70\%$ of each batch cycle. Under conventional stack defaults---comparing \texttt{GRPC\_PROTO} against \texttt{MQTT\_JSON} or \texttt{REST\_JSON}---gRPC appears nearly twice as fast (Table~\ref{tab:primary}). Equalized pairing, however, isolates the real mechanism: replacing JSON with Protobuf inside the \emph{same} transport cuts recovery latency by $47.23\%$ on MQTT and $48.67\%$ on REST---a pooled $48.74\%$ latency reduction and $63.96\%$ throughput gain (Table~\ref{tab:primary}). Once every transport carries Protobuf, HTTP/2 \texttt{GRPC\_PROTO} leads \texttt{MQTT\_PROTO} and \texttt{REST\_PROTO} by only $2.0\%\text{--}5.3\%$ in throughput. On 4G LTE, payload serialization accounts for roughly $95\%$ of the observed speedup, leaving transport framing as a secondary factor.
+
+\subsection{Stage 2: Queue Stability Under Degraded 3G and Satellite LEO Links (RQ2)}
+When bandwidth contracts further under degraded 3G and LEO satellite links against a steady $25\text{ FPS}$ arrival stream ($\bar{\lambda}_{P3} \approx 5{,}314\text{ rows/s}$), encoding efficiency stops being merely a speed advantage and governs whether the queue can drain at all (Table~\ref{tab:stress}, Figs.~\ref{fig:wan_shift}--\ref{fig:sat_100ms}).
+
+\begin{table*}[t]
+\centering
+\caption{Stage-2 Degraded WAN Comparison: Degraded 3G \& Satellite LEO ($B = 500$, $N = 3$, $120\text{ s}$ Window)}
+\label{tab:stress}
+\scriptsize
+\begin{tabular}{@{}lclcc@{}}
+\toprule
+\textbf{Protocol} & \textbf{Eff.\ P3 Rate (rows/s)} & \textbf{120 s Status (Rec.\ / Pending)} & \textbf{Stability $\rho$} & \textbf{Peak CPU / RSS} \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{Degraded 3G ($10\text{ Mbps}, 30\text{ ms}$)}}} \\
+\texttt{MQTT\_JSON} & $6{,}929 \pm 24$ & Missed SLA ($99{,}260 \pm 2{,}869$ pend.) & $0.767$ & $28.25\%$ / $22.63\text{ MB}$ \\
+\textbf{\texttt{MQTT\_PROTO}} & $\mathbf{10{,}672 \pm 101}$ & \textbf{Recovered in $40.302\text{ s}$ ($0$ pend.)} & $<1$ & $37.52\%$ / $23.69\text{ MB}$ \\
+\texttt{REST\_JSON} & $6{,}780 \pm 23$ & Missed SLA ($117{,}114 \pm 2{,}812$ pend.) & $0.784$ & $27.01\%$ / $23.08\text{ MB}$ \\
+\texttt{REST\_PROTO} & $10{,}624 \pm 16$ & \textbf{Recovered in $40.568\text{ s}$ ($0$ pend.)} & $<1$ & $38.19\%$ / $23.73\text{ MB}$ \\
+\texttt{GRPC\_PROTO} & $10{,}620 \pm 50$ & \textbf{Recovered in $40.593\text{ s}$ ($0$ pend.)} & $<1$ & $37.09\%$ / $24.74\text{ MB}$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{Satellite LEO ($5\text{ Mbps}, 60\text{ ms}$)}}} \\
+\texttt{MQTT\_JSON} & $3{,}812 \pm 1$ & Unstable ($473{,}218 \pm 72$ pend.) & $\mathbf{1.394 > 1}$ & $20.73\%$ / $22.23\text{ MB}$ \\
+\textbf{\texttt{MQTT\_PROTO}} & $\mathbf{6{,}930 \pm 19}$ & Draining ($99{,}031 \pm 2{,}290$ pend.) & $\mathbf{0.767 < 1}$ & $29.85\%$ / $23.22\text{ MB}$ \\
+\texttt{REST\_JSON} & $3{,}762 \pm 9$ & Unstable ($479{,}197 \pm 1{,}032$ pend.) & $\mathbf{1.413 > 1}$ & $19.43\%$ / $22.65\text{ MB}$ \\
+\texttt{REST\_PROTO} & $6{,}874 \pm 6$ & Draining ($105{,}802 \pm 764$ pend.) & $\mathbf{0.773 < 1}$ & $29.54\%$ / $23.43\text{ MB}$ \\
+\texttt{GRPC\_PROTO} & $6{,}905 \pm 19$ & Draining ($102{,}051 \pm 2{,}257$ pend.) & $\mathbf{0.770 < 1}$ & $29.93\%$ / $24.39\text{ MB}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On degraded 3G, wire transfer dominates over four-fifths of each batch cycle. Textual JSON still outpaces incoming frames slightly ($\rho < 1$), so the queue does shrink, yet too slowly to meet operational targets: all six JSON trials miss the $120\text{ s}$ recovery SLA with roughly $99\text{k}\text{--}117\text{k}$ rows left pending (Table~\ref{tab:stress}). By comparison, all three Protobuf transports finish completely within a narrow $40.30\text{--}40.59\text{ s}$ window, performing virtually identically across MQTT, REST, and gRPC.
+
+Under $5\text{ Mbps}$ LEO satellite constraints, textual encoding breaks down completely. Because verbose JSON messages cap transmission at $3{,}762\text{--}3{,}812\text{ rows/s}$ against $\sim 5{,}314\text{ incoming rows/s}$ ($\rho > 1$), new detections pile up faster than the link can ship them---much like water entering a basin faster than its drainpipe can empty. Over two minutes of uninterrupted connectivity, JSON inflates the initial outage backlog by $62\%$ to more than $473\text{k}$ rows (Fig.~\ref{fig:sat_100ms}). Binary Protobuf keeps utilization safely below unity ($\rho \approx 0.77$), raising effective sync rate by $82.27\%$ over JSON and trimming the queue by roughly two-thirds with less than $0.82\%$ spread across transports (Table~\ref{tab:stress}). Consistent with Stage~1, Protobuf records higher edge CPU usage than JSON on both 3G and satellite links (Table~\ref{tab:stress}): because compact binary payloads cross the wire faster, the daemon cycles SQLite reads and commits more rapidly, while peak RSS remains flat below $25\text{ MB}$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_wan_spectrum_regime_shift.png}
+\caption{WAN spectrum transition across uncapped LAN, 4G LTE, degraded 3G, and LEO satellite links.}
+\label{fig:wan_shift}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_wan_sat_queue_dynamics_100ms.png}
+\caption{$100\text{ ms}$ queue trajectory on LEO satellite ($5\text{ Mbps}, 60\text{ ms}$ RTT, $B = 500$), illustrating unbounded JSON divergence ($\rho > 1$) vs.\ stable Protobuf drainage ($\rho < 1$).}
+\label{fig:sat_100ms}
+\end{figure*}
+
+\subsection{Workload-Order Invariance, Deployment Guidance, and Threats to Validity}
+To verify that these conclusions are not artifacts of MOT20's default crowd-density ordering, Campaign~4 re-evaluated all five drivers on 4G LTE across \texttt{default}, \texttt{random}, and dense \texttt{reverse} schedules---where \texttt{reverse} opens immediately at $246$ targets per frame and nearly triples the outage backlog (Table~\ref{tab:sequence}). Across every ordering, Protobuf preserves a $45\%\text{--}57\%$ throughput advantage over JSON. More importantly, Protobuf drain throughput stays tightly consistent within $17.26\text{k}\text{--}18.37\text{k rows/s}$ regardless of arrival ordering, while daemon peak RSS remains below $24.65\text{ MB}$.
+
+\begin{table}[t]
+\centering
+\caption{Workload-Order Invariance Verification on 4G LTE (C4, $B = 500$, $N = 2$, 30 Runs)}
+\label{tab:sequence}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Arrival Sequence} & \textbf{Outage Backlog} & \textbf{Protobuf Drain Rate} & \textbf{Protobuf vs.\ JSON} \\
+\midrule
+\texttt{default} & $\sim 116.1\text{k}$ & $17.26\text{k}\text{--}17.54\text{k r/s}$ & $+57.18\%$ \\
+\texttt{random} & $\sim 256.1\text{k}$ & $17.88\text{k}\text{--}18.37\text{k r/s}$ & $+56.97\%$ \\
+\texttt{reverse} ($246$/frame) & $\sim 343.7\text{k}$ & $17.42\text{k}\text{--}17.68\text{k r/s}$ & $+44.99\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These empirical findings translate into three practical deployment decisions for edge-to-cloud telemetry systems. First, pairing SQLite WAL with bounded \texttt{LIMIT B} polling in the $B \in [500, 1000]$ band removes memory-exhaustion risk while avoiding both small-batch RTT throttling and LAN CPU saturation, though operators should pin the synchronization daemon away from live inference cores to contain reconnection microbursts. Second, engineering teams should switch existing MQTT or HTTP/1.1 JSON pipelines to Protobuf before replacing established brokers or REST gateways with gRPC: binary encoding alone captures $95\%\text{--}100\%$ of gRPC's WAN recovery gains, while local-network migrations remain bounded by SQLite disk I/O regardless of transport. Third, binary serialization should be treated as mandatory on links at or below $10\text{ Mbps}$, where textual encodings miss recovery SLAs on 3G and push satellite backlogs into unbounded growth.
+
+Several experimental bounds qualify how far these measurements generalize. Internally, boot-level CPU shielding (\texttt{isolcpus}/\texttt{nohz\_full}), fixed random seeds, and RAM-preloaded MOT20 streams kept trial-to-trial variance low (coefficient of variation $\le 3.05\%$ on LAN, 4G, and 3G, and $<0.7\%$ on satellite). Externally, Stage~1 bracketed uncapped LAN and 4G LTE before Stage~2 locked $B = 500$ across all four regimes. Embedded edge boards writing to MicroSD flash will incur higher $T_{\text{sql\_io}}(B)$ than our NVMe host, widening the local I/O floor without altering the WAN encoding crossover. In addition, \texttt{GRPC\_PROTO}'s $T_{\text{ser}}$ timer captures \texttt{proto.Size()} validation ahead of internal HTTP/2 encoding (leaving end-to-end $T_{\text{batch}}$ exact), and Toxiproxy v2.9.0 applies deterministic Layer-4 bandwidth and latency shaping rather than physical radio-frequency fading.
+
+\section{Conclusion}
+Through a two-stage sequential evaluation spanning $175$ kernel-shielded runs over an offline-first SQLite3 WAL daemon, this study clarifies how batch sizing, transport framing, and payload encoding govern post-blackout recovery on constrained edge gateways. Answering RQ1, expanding batch size from $100$ to $2000$ records cuts 4G recovery time sharply but shifts pressure directly onto the gateway CPU---driving peak utilization up to $99.97\%$ on uncapped LANs and lifting 4G reconnection bursts toward half a core. Daemon RSS memory, however, never spikes, staying strictly below $26\text{ MB}$ (under $5.1\%$ of the $512\text{ MB}$ limit) across every campaign because bounded \texttt{LIMIT B} reads decouple heap size from disk queue depth. That asymmetry identifies $B = 500$ ($B \in [500, 1000]$) as a practical operating baseline paired with CPU pinning.
+
+Answering RQ2 at $B = 500$, the dominant performance factor flips across the link spectrum. On an uncapped LAN, SQLite I/O accounts for up to $81.54\%$ of batch cycle time and equalizes MQTT, REST, and gRPC when using Protobuf (all finishing within $12.80\text{--}13.25\text{ s}$), leaving only textual \texttt{REST\_JSON} noticeably slower. Once WAN transit dominates, binary encoding---rather than HTTP/2 transport framing---drives nearly all recovery gains: Protobuf cuts 4G latency by $48.74\%$ over JSON (leaving gRPC ahead of \texttt{MQTT\_PROTO} and \texttt{REST\_PROTO} by just $2.0\%\text{--}5.3\%$ in throughput), clears degraded 3G backlogs in about $40\text{ s}$ where JSON misses the $120\text{ s}$ SLA, and maintains stable queue drainage on LEO satellite links ($\rho < 1$, $+82.27\%$ effective sync rate) where JSON queues diverge without bound ($\rho > 1$).
+
+Future work will investigate adaptive RTT-aware batch sizing $B(t)$, Transport Layer Security (TLS) 1.3 encryption overhead, and validation on ARM single-board computers backed by MicroSD storage.
+
+\bibliographystyle{IEEEtran}
+\bibliography{article}
+
+\end{document}

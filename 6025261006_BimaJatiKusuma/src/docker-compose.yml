@@ -1,0 +1,130 @@
+# ==============================================================================
+# TESTBED EXPERIMENT DOCKER COMPOSE CONFIGURATION
+# Decoupled Offline-First Telemetry Daemon (MQTT v5 QoS 1 vs gRPC over HTTP/2)
+# Hardware Target: Intel Core i7-13650HX (Heterogeneous P-Core / Isolated E-Core)
+# ==============================================================================
+
+services:
+  # ============================================================================
+  # 1. CLOUD TIER: Message Broker (MQTT v5 QoS 1)
+  #    - Hosted on P-Core 3 (Thread 6) to model High-Performance Cloud/Broker
+  # ============================================================================
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    container_name: poc-mqtt-broker
+    cpuset: "6"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    expose:
+      - "1883"
+    networks:
+      - edge_cloud_net
+    restart: unless-stopped
+
+  # ============================================================================
+  # 2. CLOUD TIER: Ingestion Server (gRPC over HTTP/2)
+  #    - Hosted on P-Core 2 (Thread 4) to model Cloud Data Center Ingestion
+  # ============================================================================
+  cloud-grpc-server:
+    build:
+      context: .
+      dockerfile: cloud-grpc-server/Dockerfile
+    container_name: poc-cloud-grpc-server
+    cpuset: "4"
+    environment:
+      - GRPC_PORT=50051
+    expose:
+      - "50051"
+      - "8080"
+    networks:
+      - edge_cloud_net
+    restart: unless-stopped
+
+  # ============================================================================
+  # 3. NETWORK EMULATION / CHAOS PROXY (Shopify Toxiproxy L4)
+  #    - Hosted on P-Core 1 (Thread 2) to prevent interference with Edge cores
+  #    - Handles 100% Blackout injection and Constrained WAN (20 Mbps / 15ms RTT)
+  # ============================================================================
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    container_name: poc-toxiproxy
+    cpuset: "2"
+    ports:
+      - "8474:8474"
+      - "1884:1884"
+      - "50052:50052"
+      - "8081:8081"
+    depends_on:
+      - mqtt-broker
+      - cloud-grpc-server
+    networks:
+      - edge_cloud_net
+    restart: unless-stopped
+
+  # ============================================================================
+  # 4. EDGE TIER: AI Vision Producer (MOT20 25 FPS Deterministic Injector)
+  #    - Hosted on Isolated E-Core Klaster 2 (CPU 16 / Core 10)
+  #    - Isolated via Linux kernel boot param (isolcpus=14,16 nohz_full=14,16)
+  #    - Separate L2 cache cluster from edge-daemon to eliminate cache contention
+  # ============================================================================
+  data-generator:
+    build:
+      context: ./data-generator
+      dockerfile: Dockerfile
+    container_name: poc-data-generator
+    cpuset: "16"
+    environment:
+      - DB_PATH=/data/edge_buffer.db
+      - DATASET_DIR=/dataset/train
+      - ANNOTATION_SUBPATH=${ANNOTATION_SUBPATH:-gt/gt.txt}
+      - TARGET_FPS=${TARGET_FPS:-25}
+      - MAX_FRAMES=${MAX_FRAMES:-0}
+      - SEQUENCE_ORDER=${SEQUENCE_ORDER:-default}
+      - RANDOM_SEED=${RANDOM_SEED:-42}
+    volumes:
+      - ./MOT20Labels:/dataset:ro
+      - ./data-generator/main.py:/app/main.py:ro
+      - edge_data:/data
+    networks:
+      - edge_cloud_net
+    restart: unless-stopped
+
+  # ============================================================================
+  # 5. EDGE TIER: Constrained Telemetry Daemon (Golang 1.23)
+  #    - Hosted on Isolated E-Core Klaster 1 (CPU 14 / Core 8)
+  #    - Isolated via Linux kernel boot param (isolcpus=14,16 nohz_full=14,16)
+  #    - Strict cgroup constraints: cpus: 1.0, mem_limit: 512m
+  # ============================================================================
+  edge-daemon:
+    build:
+      context: .
+      dockerfile: edge-daemon/Dockerfile
+    container_name: poc-edge-daemon
+    cpuset: "14"
+    cpus: 1.0
+    mem_limit: 512m
+    environment:
+      - DB_PATH=/data/edge_buffer.db
+      - METRICS_PATH=/data/daemon_metrics.json
+      - PROTOCOL=${PROTOCOL:-MQTT}
+      - BATCH_SIZE=${BATCH_SIZE:-500}
+      - MQTT_BROKER_ADDR=toxiproxy:1884
+      - GRPC_SERVER_ADDR=toxiproxy:50052
+      - REST_SERVER_ADDR=http://toxiproxy:8081
+    volumes:
+      - edge_data:/data
+    depends_on:
+      - toxiproxy
+      - data-generator
+    networks:
+      - edge_cloud_net
+    restart: unless-stopped
+
+volumes:
+  edge_data:
+    name: poc_edge_data
+
+networks:
+  edge_cloud_net:
+    name: poc_edge_cloud_net
+    driver: bridge
