@@ -1,0 +1,595 @@
+% Paper KBJ - IEEE conference format (English)
+% Build: pdflatex article, bibtex article, pdflatex article, pdflatex article.
+\documentclass[conference,a4paper]{IEEEtran}
+
+% ---------- encoding ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% ---------- tabel dan gambar ----------
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\definecolor{kepala}{HTML}{E7E6E6}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ---------- simbol tabel II ----------
+\usepackage{amssymb}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc}
+\definecolor{boxline}{HTML}{B5B3AA}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{accent}{HTML}{2A78D6}
+\definecolor{accentfill}{HTML}{E6EFFA}
+\newcommand{\setengah}{\tikz[baseline=-0.6ex]{\draw (0,0) circle (0.9ex); \fill (0,-0.9ex) arc (-90:90:0.9ex) -- cycle;}}
+\usepackage{newunicodechar}
+\newunicodechar{✓}{\ensuremath{\checkmark}}
+\newunicodechar{✗}{\ding{55}}
+\newunicodechar{◐}{\setengah}
+
+% ---------- sitasi dan tautan ----------
+\usepackage{cite}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Schema Drift Across Independently Deployed Producers and Consumers: An Experimental Characterization of Failure Propagation in Kafka-Based Integration}
+
+\author{\IEEEauthorblockN{Taufiq Hamidhi, M. Rizqi R, Tohari Ahmad}
+\IEEEauthorblockA{Master Program in Informatics, Faculty of Intelligent Electrical and Informatics Technology\\
+Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia\\
+taufiq\_hamidhi@its.ac.id}}
+
+\maketitle
+
+\begin{abstract}
+Kafka-based integration is often built with application-level publishing: a service writes to its database and then publishes an event. This dual write is not atomic, so schema changes that are not coordinated across teams can corrupt data silently or lose events without a trace. Evidence on such failures is so far qualitative, and rolling-update experiments have covered only REST and gRPC. This study characterizes experimentally how schema drift propagates between Laravel producers and consumers deployed independently on Kubernetes. A factorial design crosses 12 kinds of schema change in the source database, the producer code and the sink database with payload construction, serialization and registry configuration, deployment order and consumer error policy: 86 cells, 258 runs. A three-way oracle labels every message by comparing the source database, the topic and the sink database. Outcomes were identical across replications in every cell, so the contribution is the mapping from change and configuration to failure, condensed into a taxonomy of nine mechanisms. Divergence between source and sink was the worst outcome in 72\% of runs, split between events never produced and events lost at the consumer. Database-side changes never reached the schema registry. Incompatible Avro contract changes were rejected by it, but only after the database commit; a pre-deploy check of the producer schema would have prevented none of the 52 Avro cells when consumers deploy independently, turning lost events into replayable consumption failures instead. Failures with an error signal produced it within a median of 0.03--2.5~s, whereas silent failures produced no log, HTTP or lag signal at all.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Apache Kafka, schema evolution, asynchronous integration, dual write, rolling update, microservices
+\end{IEEEkeywords}
+
+% ==================== I ====================
+\section{Introduction}
+
+\subsection{Background}
+
+Microservice architecture encourages every service to own its database. As a result, data is no longer exchanged between services through a shared database but through inter-service communication, whose consistency developers must maintain themselves \cite{laigner2021}. For asynchronous integration, Apache Kafka is widely used as the broker because it decouples producers and consumers in time: the producer does not wait for the consumer, and the consumer can read a message long after it was written \cite{raptis2023}. This decoupling also lets different teams deploy their services independently.
+
+That freedom has consequences for schema evolution. Laigner et al. \cite{laigner2025} found that event schema evolution accounts for 5.02\% of all developer questions on event management in microservices, and concluded that there is still no systematic way to limit the impact of schema changes on dependent services. Lercher et al. \cite{lercher2024} interviewed 17 practitioners from 11 companies and found that change impact analysis and communicating changes across teams are among the main challenges, including for event-driven communication through a broker. On the practice side, Overeem et al. \cite{overeem2021} documented five event evolution tactics used in industry. All three studies are qualitative, so the form of the failures, where they are detected and how large their impact is have never been measured.
+
+In industry, events are often published by the application right after the database transaction commits. This application-level publishing pattern is a \emph{dual write}: two writes to two systems that are not atomic. When publishing fails after the commit, for example because the serializer rejects a payload that no longer matches the schema, the row is already stored in the source database but the event never reaches the sink. The consumer logs no error because it never received a message. This study calls that condition \emph{source--sink divergence}.
+
+Such failures are not specific to one organization. In a study of 112 high-severity incidents caused by software bugs in Microsoft Azure, Liu et al. \cite{liu2019} found that 21\% stemmed from inconsistent data-format assumptions held by different software components or versions; 83\% of these were inconsistencies between data producers and data consumers, mostly triggered by software updates that did not consider the assumptions of all stakeholders. When consumers are not notified of a change in advance, the breaking change surfaces only at runtime \cite{lercher2024}.
+
+This study is motivated by the same pattern in the integration of PHP/Laravel applications at Institut Teknologi Sepuluh Nopember. Service desk records show recurring cases, reported in every course registration period, in which data changed in one application did not reach the applications that consume it, so users saw missing or duplicated records. Every case was detected only when a user reported it, and was repaired manually. Two incidents point to schema changes as the cause. In the first incident, a column in the consumer database table was renamed without coordination between teams, so the consumer failed to write data because its mapping still referred to the old column name. In the second incident, a column in the source database table was renamed without coordination, so the producer failed to publish events. In both incidents the message contract did not change at all. The integration at the time used no schema registry, but adopting one would not have prevented either incident, because a registry checks only the compatibility of the message contract.
+% TODO (author): add anonymised detail for both incidents -- period, services involved, how long until
+% the failure was noticed, how it was noticed and how many records had to be repaired.
+
+Data incompatibility across versions has been studied at the distributed-system level; Zhang et al. \cite{zhang2021} reported that most upgrade failures in distributed systems are caused by data incompatibility between versions. At the application level, Yaroshynskyi et al. \cite{yaroshynskyi2025} showed experimentally that breaking schema changes during a rolling update trigger cascading failures, but their scope is limited to REST and gRPC. Asynchronous integration differs in two ways. The producer and the consumer are deployed by different teams at different times, so the two sides of a contract change are separated by a deployment gap rather than by a single rollout. And a failure at either end can leave the other end unaware: the producer does not see the consumer fail, and the consumer does not see events that were never produced. To the best of the authors' knowledge, these failure modes have not yet been characterized experimentally for Kafka-based integration.
+
+\subsection{Problem Statement}
+
+Uncoordinated schema changes on the producer side (source database and code) and on the consumer side (sink database) can cause invisible failures, including events that are silently lost because of the dual write. How these failures manifest, where they are detected and how large their impact is in Kafka-based integration are not yet known empirically. This study therefore poses two research questions:
+
+\begin{enumerate}
+  \item \textbf{RQ1 (Manifestation).} For each kind of schema change on the producer and consumer side, which failure occurs (no impact, hard failure, silent failure or source--sink divergence), and how do the payload construction strategy and the serialization and registry configuration influence it?
+  \item \textbf{RQ2 (Detection and impact).} Where is the failure first visible, how long until the first signal, and how many messages are affected, especially during the mixed-version window caused by rolling updates and the deployment order?
+\end{enumerate}
+
+The scope of the study is limited to schema changes. The broker and the network are kept healthy throughout all experiments, and automated mitigation and detection are outside the scope of this study.
+
+The question matters in practice for three reasons. Failures that raise no error at the consumer are only discovered during data reconciliation or when users complain. A schema registry protects the message contract, but both motivating incidents happened without any contract change, so its limits need to be known in measurable terms. And framework defaults shape how failures appear: Laravel Eloquent, for example, returns \emph{null} for an attribute missing from a query result without raising an error.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+  \item A controlled factorial experiment of 12 kinds of schema change across the source database, the producer code and the sink database, with 86 cells and 258 runs, and a three-way oracle that labels every message.
+  \item A failure taxonomy that maps each change and configuration to its failure manifestation, its first observable signal and its recovery behaviour (Table~\ref{tab:taxonomy}).
+  \item Evidence on the limits of the schema registry: database-side changes bypass it in every tested Avro configuration, and with Avro, contract changes it rejects are rejected only after the database commit when schemas are registered at produce time.
+\end{enumerate}
+
+% ==================== II ====================
+\section{Related Work}
+
+\subsection{Overview}
+
+Research on Apache Kafka has so far been dominated by algorithms, networking, data streaming and security, while the evolution of data contracts between producers and consumers has rarely been studied \cite{raptis2023}. This review therefore does not restrict itself to Kafka research. It first summarises the foundations on which this study builds, and then compares recent studies (2021--2026) across three streams: (a) schema and API evolution in microservices, (b) data quality and failures in data pipelines and microservice systems, and (c) version compatibility during system updates.
+
+\textbf{Foundations.} The dual-write problem and its standard remedies, the transactional outbox and change data capture from the database log, are well described in practitioner literature \cite{kleppmann2017,richardson2018}; this study measures what happens when those remedies are absent. Schema evolution inside a single database application has been studied for a long time: Curino et al.\ \cite{curino2008} supported schema evolution with mapping operators, Qiu et al.\ \cite{qiu2013} showed empirically that schema changes force widespread co-changes in application code, and Störl et al.\ \cite{storl2020} surveyed schema evolution and data migration for schema-flexible NoSQL stores. API evolution has a similar line of work: breaking changes in libraries are frequent and introduced deliberately \cite{brito2018}, and in a collection of OpenAPI descriptions operations are often removed without prior deprecation \cite{dilauro2022}. For Avro and a schema registry, the compatibility modes and the order in which producers and consumers must be upgraded are documented by the vendor: under BACKWARD compatibility all consumers must be upgraded first, whereas FULL allows independent upgrades \cite{confluentcompat}. Fault injection for microservices, finally, injects failures of dependencies, such as error responses, and tests whether callers handle them \cite{meiklejohn2021}; schema changes are not among the injected faults. None of these works measures how a change propagates between independently deployed services through a broker.
+
+Each recent study is compared on the same dimensions, namely its focus, method and data, communication type, main findings and limitations with respect to the research questions of this study (Table~\ref{tab:sota}). Table~\ref{tab:position} summarises which of six dimensions each study covers. A study is marked as covering a dimension (✓) when it reports data on it, as partially covering it (◐) when it discusses the dimension without measuring it or measures it in another setting, and as not covering it (✗) otherwise.
+
+\begin{table*}[!t]
+\caption{Comparison of Prior Studies (State of the Art)}\label{tab:sota}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|C{0.025\textwidth}|L{0.13\textwidth}|L{0.115\textwidth}|L{0.15\textwidth}|L{0.085\textwidth}|L{0.21\textwidth}|L{0.18\textwidth}|}
+\hline
+\textbf{No} & \textbf{Study, journal} & \textbf{Focus} & \textbf{Method and data} & \textbf{Communi\-cation} & \textbf{Main findings} & \textbf{Limitations for this study} \\
+\hline
+1 & Overeem et al. \cite{overeem2021}, \emph{J. Syst. Softw.} & Schema evolution in event-sourced systems & Grounded theory; 25 engineers, 19 industrial systems & Event store & Five event evolution tactics: versioned events, weak schema, upcasting, in-place transformation, copy-and-transform & Taxonomy of tactics; failures when tactics are not applied are not measured \\ \hline
+2 & Laigner et al. \cite{laigner2021}, \emph{Proc. VLDB Endow.} & Data management across microservices & Repository analysis and practitioner survey & Mixed, including events & Data consistency across services is still handled ad hoc by developers & Descriptive; schema changes are not tested \\ \hline
+3 & Assunção et al. \cite{assuncao2023}, \emph{J. Syst. Softw.} & Co-evolution of microservices & Mining 7,319 commits from 11 open-source systems & Not distinguished & Changes often touch many services at once; refactoring of shared APIs is the main cause & Propagation through data and the broker is not analysed \\ \hline
+4 & Foidl et al. \cite{foidl2024}, \emph{J. Syst. Softw.} & Root causes of data issues in pipelines & Multivocal review of 109 sources; 100 GitHub issues; 99 Stack Overflow posts & Data pipeline & Data types are the most frequent root cause (33\%); integration and ingestion account for 47\% of developer questions & Not an experiment; not specific to brokers or separate deployments \\ \hline
+5 & Lercher et al. \cite{lercher2024}, \emph{J. Syst. Softw.} & Strategies and challenges of microservice API evolution & Semi-structured interviews; 17 practitioners, 11 companies & REST and events via broker & Main challenges: change impact analysis, poor communication of changes, consumers staying on old versions & Perception-based; technical impact is not measured \\ \hline
+6 & Laigner et al. \cite{laigner2025}, \emph{ACM Trans. Softw. Eng. Methodol.} & Event management challenges in microservices & Mining Stack Overflow; 628 manually coded questions & Events via broker & Event schema evolution covers 5.02\% of questions; no systematic way to limit the impact of schema changes & No experiment; the authors call for follow-up studies \\ \hline
+7 & Schwarz et al. \cite{schwarz2025}, \emph{Softw. Test. Verif. Reliab.} & Consumer-driven contract testing & SLR of 11 studies and action research; 53 injected defects & REST and AMQP & Contract tests caught 41 of 53 defects (77\%); those that slipped through were mostly value-range changes & Pre-deployment; limited support for asynchronous messages; local DB changes out of scope \\ \hline
+8 & Waseem et al. \cite{waseem2026}, \emph{J. Syst. Softw.} & Issues, causes and solutions in microservice systems & 2,641 issues from 15 systems; 15 interviews; survey of 150 practitioners & Mixed & Compatibility errors recorded 42 times as a cause; communication issues dominated by HTTP and gRPC & Event schema or contract categories not separated \\ \hline
+9 & Chait-Roth et al. \cite{chaitroth2026}, \emph{Proc. ACM Program. Lang.} & Consistency of microservice updates in mixed mode & Formal model, algorithms and proofs & Shared data store & Updates that ignore request semantics cannot both allow mixed mode and guarantee consistency & Formal, without empirical evaluation; brokers not discussed \\ \hline
+10 & Yaroshynskyi et al. \cite{yaroshynskyi2025}, \emph{Digital} (MDPI) & Breaking schema changes during rolling updates & Experiment on MicroK8s & REST/JSON Schema and gRPC & Breaking changes during rolling updates trigger cascading failures; blue/green removes transient failures & Closest competitor, but does not cover Kafka or asynchronous integration \\ \hline
+11 & Meiklejohn et al. \cite{meiklejohn2021}, \emph{Proc. ACM SoCC} & Service-level fault injection testing & Tool (Filibuster) and evaluation on microservice applications & RPC/HTTP & Systematic injection of dependency failures reveals resilience bugs before deployment & Injects error responses, not schema changes; no broker \\ \hline
+12 & Di Lauro et al. \cite{dilauro2022}, \emph{Proc. ECSA} & Deprecation and removal of Web API operations & Mining the histories of a large OpenAPI collection & REST & Operations are often removed without prior deprecation & Interface level only; runtime effect on consumers not measured \\ \hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Coverage of Key Dimensions (✓ data reported, ◐ discussed or measured in another setting, ✗ not covered)}\label{tab:position}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.33\textwidth}|C{0.065\textwidth}|C{0.065\textwidth}|C{0.065\textwidth}|C{0.065\textwidth}|C{0.065\textwidth}|C{0.065\textwidth}|C{0.065\textwidth}|C{0.09\textwidth}|}
+\hline
+\textbf{Dimension} & \textbf{\cite{overeem2021}} & \textbf{\cite{assuncao2023}} & \textbf{\cite{lercher2024}} & \textbf{\cite{laigner2025}} & \textbf{\cite{schwarz2025}} & \textbf{\cite{chaitroth2026}} & \textbf{\cite{yaroshynskyi2025}} & \textbf{This study} \\
+\hline
+Controlled experiment & ✗ & ✗ & ✗ & ✗ & ◐ & ✗ & ✓ & ✓ \\ \hline
+Asynchronous integration through a broker & ◐ & ✗ & ◐ & ✓ & ◐ & ✗ & ✗ & ✓ \\ \hline
+Local DB schema changes at the endpoints & ✗ & ✗ & ✗ & ◐ & ✗ & ◐ & ✗ & ✓ \\ \hline
+Silent failure and source--sink divergence & ✗ & ✗ & ✗ & ◐ & ✗ & ◐ & ✗ & ✓ \\ \hline
+Mixed-version window during rolling updates & ✗ & ✗ & ◐ & ✗ & ✗ & ✓ & ✓ & ✓ \\ \hline
+First signal and time to signal & ✗ & ✗ & ✗ & ✗ & ◐ & ✗ & ◐ & ✓ \\ \hline
+\end{tabular}
+\end{table*}
+
+\subsection{State-of-the-Art Discussion}
+
+Tables~\ref{tab:sota} and~\ref{tab:position} show that the problem of schema and contract evolution is widely recognised, but the evidence is still qualitative. Overeem et al. \cite{overeem2021}, Lercher et al. \cite{lercher2024}, Laigner et al. \cite{laigner2025} and Waseem et al. \cite{waseem2026} rely on interviews or on mining repositories and forums. Their results confirm that the problem is real and frequent, but give no measure of what the failures look like, where they are detected and how many messages are affected.
+
+The only rolling-update experiment with breaking schema changes found, by Yaroshynskyi et al. \cite{yaroshynskyi2025}, is limited to synchronous REST and gRPC communication. In asynchronous integration, the two sides of a contract change are rolled out separately, so the version mismatch lasts for the gap between two deployments rather than for one rollout. Chait-Roth et al. \cite{chaitroth2026} proved formally that updates that ignore request semantics cannot both allow mixed mode and guarantee consistency, but that result has not been tested empirically and does not cover brokers.
+
+The available safeguards focus on message contracts. Consumer-driven contract testing catches 77\% of injected integration defects, but it works before deployment and its support for asynchronous messages is still limited \cite{schwarz2025}. A schema registry likewise only checks the message contract. Both incidents that motivate this study occurred without any change to the message contract, so neither mechanism would have helped. This gap has not been tested experimentally.
+
+Cross-service data consistency is recognised as a problem that is handled ad hoc \cite{laigner2021}, and data types are the most frequent root cause in data pipelines \cite{foidl2024}. Nevertheless, no study has measured how schema changes turn into silently lost events in the insert-then-produce pattern. Co-evolution between services has also only been studied through commit histories \cite{assuncao2023}, not through data propagation.
+
+The novelty of this study therefore lies in an experimental characterization of schema-change propagation in Kafka integration with application-level publishing, covering the quantification of the mixed-version window, source--sink divergence and the first observable signal of each failure.
+
+% ==================== III ====================
+\section{Research Method}
+
+This study is a controlled experiment with a factorial design on a testbed that mirrors the integration pattern of the motivating incidents. The broker and the network are kept healthy throughout every run, so each observed failure can be attributed to the injected schema change. A pilot that replicated both incidents preceded the full matrix; the matrix was run only after the pilot reproduced the incident symptoms (Section~\ref{sec:pilot}).
+
+\subsection{Setup}
+
+All runs were executed on one machine, a Core i7-1195G7 laptop (4 cores, 16~GB RAM, Windows~11) with the Linux workload in WSL2 limited to 8~GB RAM and 8 vCPUs, so hardware variation is not a confounding variable. The domain is a single HR entity (\texttt{pegawai}) with a source table and a sink replica. A load generator sends synthetic records at a constant 10 requests/s, each with a unique event ID. The software stack is listed in Table~\ref{tab:software}.
+
+\begin{table}[!t]
+\caption{Research Software}\label{tab:software}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.28\columnwidth}|L{0.36\columnwidth}|L{0.28\columnwidth}|}
+\hline
+\textbf{Software} & \textbf{Role} & \textbf{Version} \\
+\hline
+Kubernetes in Docker (kind) & Local cluster; rolling updates of producer and consumer & kind v0.33.0 \\ \hline
+Apache Kafka (3 brokers) & Message broker & Apache Kafka 4.3.1 \\ \hline
+Schema registry & Avro compatibility validation (BACKWARD, FULL) & Confluent SR 8.3.1 \\ \hline
+PHP and Laravel (Eloquent) & Producer and consumer applications; default configuration as baseline & PHP 8.5.12 / Laravel 13.40 \\ \hline
+Kafka library for PHP & Producer and consumer client; Avro serializer & mateusjunges/ laravel-kafka 2.13.1, avro-serde-php 3.1.0, ext-rdkafka 6.0.5 \\ \hline
+Source and sink DBMS & Source and sink data storage & PostgreSQL 16 \\ \hline
+Prometheus and Kafka exporter & Consumer lag and throughput metrics & Prometheus v3.15.1 / Kafka Exporter (danielqsj) v1.10.0 \\ \hline
+kubectl & Triggers rolling updates and records timestamps & kubectl v1.32.2 (client), Kubernetes v1.37.0 \\ \hline
+Orchestration and oracle scripts & Run automation, three-way comparison, labelling & Python/Bash (developed) \\ \hline
+Python (pandas, matplotlib) & Analysis and figures & Python 3.13.18 \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Techniques and Methods}\label{sec:techniques}
+
+\subsubsection{Testbed architecture}
+
+The testbed consists of a producer application that receives REST requests, writes to the source database and then publishes an event to Kafka, and a consumer application that reads the event and writes to the sink database (Fig.~\ref{fig:arch}). The producer and the consumer each run as a Kubernetes Deployment with three replicas in a single-node kind cluster, so a rolling update (maximum surge 1, maximum unavailable 0) produces a period in which the old and new versions run side by side. Kafka, the schema registry, both PostgreSQL databases and Prometheus run in Docker on the same host. The produce mode and the \texttt{acks} value follow the practice of the motivating systems, namely synchronous produce and \texttt{acks=1}, and are treated as constants. The motivating systems publish schemaless JSON and use no schema registry, so schemaless JSON is the baseline level of V3. With Avro, the producer registers missing schemas automatically, so an incompatible schema is rejected by the registry at produce time. Consumer offsets are committed manually.
+
+For V1b, both applications receive a v2 contract built from the same codebase: one side is rolled out first, and the other follows after a 180~s gap (V4). The v2 consumer reads only the v2 contract and maps it back to the unchanged sink table. Every variation between cells is selected through environment variables or build arguments, so no cell has its own code branch.
+
+\subsubsection{Implementation choices that determine outcomes}
+Because the outcome of every cell turned out to be deterministic, the implementation choices below are part of the result, and each is stated explicitly. Where Laravel or laravel-kafka has a default, the default is used; the consequences of the remaining choices are discussed under construct validity.
+\begin{itemize}
+  \item \textbf{Producer.} The request handler inserts the row with Eloquent (autocommit, no explicit transaction), reads the row back, builds the payload from the re-read model and then produces. Values are passed on as returned by PDO, without casts. Any failure after the insert, including serialization, returns HTTP~500 while the row stays committed.
+  \item \textbf{Payload.} The DTO payload lists the seven v1 fields explicitly; a field whose column no longer exists is read as \emph{null}. The entity payload is \texttt{\$model->toArray()}, so its keys follow the current column names.
+  \item \textbf{Consumer.} The v1 consumer reads fields by direct key access (\texttt{\$p['nama']}). In Laravel a missing key raises an \texttt{ErrorException}, so a missing field is an error, not a silent \emph{null}. Rows are upserted by event ID and the offset is committed after each message.
+  \item \textbf{Schemas.} All Avro fields are required and have no defaults or aliases; the v2 schemas change only the affected field, in one step rather than through expand--contract. The v2 consumer uses its own contract as the Avro reader schema.
+  \item \textbf{Databases.} Source columns are \texttt{NOT NULL}; sink columns other than the keys are nullable, so a \emph{null} reaches the sink without a constraint error.
+  \item \textbf{Runtime.} Each producer pod runs the PHP built-in web server with four workers and creates a new librdkafka producer per request (the laravel-kafka default), flushing with a 1~s timeout. This server is not intended for production; it affects absolute latencies but not the serialization and validation paths that decide the outcome class.
+\end{itemize}
+
+\begin{figure*}[!t]
+  \centering
+  \input{arch.tex}
+  \caption{Testbed architecture, schema-change injection points and the three data points compared by the oracle for every message.}\label{fig:arch}
+\end{figure*}
+
+\subsubsection{Research variables}
+
+The independent variables are shown in Table~\ref{tab:variables}. Variable V3 only applies to changes that touch the message (V1a and V1b), because in V1c the message does not change and the fate of the message is determined by the consumer error policy (V5). A change of meaning without a change of name is included as a control: no syntactic check can detect it, so it marks the boundary of what a registry can protect.
+
+A V1a change models the second incident as it is usually deployed: the migration is applied to the source database, and the producer's write path is updated in the same release (a column mapping in the insert code, rolled out right after the migration), so that inserts keep succeeding. The code that builds the event payload is not updated. The rollout of the write path is the reason V1a runs show a short burst of HTTP~5xx from old pods and a first signal about 2~s after the migration. Changing the column type (\texttt{a-type}) needs no write-path change and has no rollout.
+
+\begin{table*}[!t]
+\caption{Independent Variables and Their Levels}\label{tab:variables}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.33\textwidth}|L{0.42\textwidth}|L{0.17\textwidth}|}
+\hline
+\textbf{Variable} & \textbf{Levels (count)} & \textbf{Notes} \\
+\hline
+V1a. Source DB change; producer write path updated, payload code unchanged & Rename column; drop column; change type (3) & Replicates the second incident \\ \hline
+V1b. Contract change in producer code; the consumer is updated in a separate rollout & Rename field; drop field; add required field; change type; change meaning without renaming (5) & Order and gap set by V4 \\ \hline
+V1c. Consumer DB change without consumer code change & Rename column; drop a column that is still written; add NOT NULL; change type (4) & Replicates the first incident \\ \hline
+V2. Payload construction & Explicit DTO (baseline); entity serialization (2) & V1a and V1b only \\ \hline
+V3. Serialization and registry & Schemaless JSON (baseline); Avro + BACKWARD; Avro + FULL (3) & V1a and V1b only \\ \hline
+V4. Deployment order & Producer first; consumer first (2) & V1b only \\ \hline
+V5. Consumer error policy & Commit and skip; retry without commit (2) & V1c only \\ \hline
+\end{tabular}
+\end{table*}
+
+Combining these variables yields 18 cells for V1a ($3 \times 2 \times 3$), 60 cells for V1b ($5 \times 2 \times 3 \times 2$) and 8 cells for V1c ($4 \times 2$). V1c cells use the DTO payload with schemaless JSON, because their message does not change. With three replications per cell, the full experiment comprises $86 \times 3 = 258$ runs. A JSON Schema configuration is outside the scope of this paper.
+
+\subsubsection{Measurement techniques}
+
+Three main techniques are used. First, schema changes are injected through database migrations or by deploying a new code version with a rolling update while the load is running. Second, a three-way oracle compares the source database (S), the topic contents (T) and the sink database (D) for every message ID; only in this way can an event that was never produced be distinguished from an event that was produced but failed to be consumed. Third, every message carries a schema-version header to measure the mixed-version window.
+
+The oracle labels every message as \emph{ok} (S, T and D present and D equal to S under v1 semantics), \emph{hard failure} (the request failed and no S row exists), \emph{divergence, never produced} (S without T), \emph{divergence, consumption failure} (S and T without D) or \emph{silent failure} (D differs from S, or is \emph{null}, and no log line reports an error for that event). A wrong value that is reported in some log would get a separate label; this label never occurred. The message labels are the primary result. For a compact summary, each run is also given the class of its worst label, in the order divergence $>$ silent failure $>$ hard failure $>$ no impact; this order ranks permanent loss of an event above a wrong value that is still present, and both above a rejection that the client sees. A run class therefore hides milder labels in the same run, which is why message-level counts are reported alongside it.
+
+\subsubsection{Hypotheses}
+
+The hypotheses tested for RQ1 and RQ2 are as follows:
+
+\begin{itemize}
+  \item[\textbf{H1.}] In V1a with a DTO, the Eloquent attribute whose column was renamed is read as \emph{null} without an error, so a message containing \emph{null} is sent as a valid message.
+  \item[\textbf{H2.}] With entity serialization and schemaless JSON, renaming a column makes the consumer read \emph{null} without an error (silent failure).
+  \item[\textbf{H3.}] With Avro and a registry, an incompatible change makes the serializer fail after the database commit, causing source--sink divergence without any error on the consumer side.
+  \item[\textbf{H4.}] A change of meaning without a change of name passes in every configuration. This is expected by construction and serves as a control; what is measured is how many messages it corrupts and whether any signal reveals it.
+  \item[\textbf{H5.}] In V1c, the commit-and-skip policy leads to silent message loss, while the retry policy leads to a stuck partition with ever-increasing lag.
+\end{itemize}
+
+\subsection{Run Protocol}
+
+The pilot replicated both incidents, renaming a source column and renaming a sink column, each in two configurations with three replications. It established which path occurs for H1 (\emph{null} without an error, or a \texttt{QueryException} before produce) and fixed the run timings: the observation window must be at least twice the largest duration it measures. Every run of the full matrix then follows the same steps:
+
+\begin{enumerate}
+  \item Check that the host wall clock is stable, then reset the cluster, topics, schema registry subject and databases to their initial state.
+  \item Deploy the baseline versions of the producer and consumer.
+  \item Run a steady load for 3 minutes as a warm-up.
+  \item Apply the change for the cell (database migration or rolling update) and record the start timestamp.
+  \item Observe the system for a 10-minute observation window.
+  \item Stop the load, then wait until the consumer drains its lag or until a 5-minute timeout.
+  \item Take snapshots of the source database, topic contents, sink database, logs and metrics.
+\end{enumerate}
+
+The order of runs is randomised with a fixed seed to reduce order effects. One run takes about 14 minutes, so the matrix needs about 62 hours of automated running time, executed in resumable sessions. After each run the oracle labels every message and computes the metrics in Table~\ref{tab:metrics}. The oracle was checked on runs without injection, in which every message must be labelled ok for every combination of payload, serialization and error policy.
+
+\subsection{Metrics and Analysis}
+
+The dependent variables and how they are measured are shown in Table~\ref{tab:metrics}.
+
+\begin{table}[!t]
+\caption{Evaluation Metrics}\label{tab:metrics}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.24\columnwidth}|L{0.45\columnwidth}|L{0.23\columnwidth}|}
+\hline
+\textbf{Metric} & \textbf{Definition} & \textbf{Data source} \\
+\hline
+Message label and run class & Label per message; run class = worst label (no impact, hard failure, silent failure, divergence) & Three-way oracle \\ \hline
+First observable signal & First of: HTTP 5xx at the load generator, error in the producer log, registry rejection (HTTP 409), error in the consumer log, sink DB error, lag above 100 for 30~s; otherwise none & Logs, load generator, Kafka metrics \\ \hline
+Time to first signal & Interval from applying the change to the first signal attributed to the run class & Timestamps \\ \hline
+Affected messages & Messages after the change that are not ok; also given as a share of the 6,000 post-change messages & Oracle \\ \hline
+Mixed-version window & Overlap of two producer versions (pods and message headers), and the period in which producer and consumer run different contract versions & Version header, pod states, rollout timestamps \\ \hline
+Maximum consumer lag & Peak lag during the disruption & Kafka metrics \\ \hline
+Recovery time & Interval from the change to the last affected message; censored if the failure persists until 30~s before the load stops & Oracle \\ \hline
+\end{tabular}
+\end{table}
+
+For RQ1, the distribution of outcome classes per factor is presented in contingency tables. Consistency across replications is reported as the proportion of cells whose outcome class is the same in all three replications. When every cell is consistent, the outcome is a deterministic function of the factor levels, and the contingency tables are reported without inferential tests. For RQ2, the time to first signal, the number of affected messages and the mixed-version window are reported as medians and ranges per signal, change type and deployment order. A signal is an observable symptom, such as an error line in a log or an HTTP status; it is not an alert, and the time until an operator notices it is not measured. A signal is only counted for the label it belongs to (through the event ID in the log line or the request), so that a transient hard failure is not taken as the detection of a silent failure running at the same time. Failures without any signal are censored at the end of the observation window. Because no remediation is applied, a persistent failure affects every message until the load stops, so the number of affected messages scales with the 600~s window and is best read as a share of traffic.
+
+Testbed validity is evaluated by reproducing the symptoms of both real incidents in the pilot stage. Threats to validity are discussed in Section~\ref{sec:threats}. Go-based producers, which are also used in the motivating systems, are not tested and are stated as a limitation of the study.
+
+% ==================== IV ====================
+\section{Results}
+
+\subsection{Experiment Execution}\label{sec:executed}
+
+The full matrix of 86 cells and 258 runs was executed between 11 and 15 November 2026 (Table~\ref{tab:executed}).
+
+The run timings were locked after the pilot. The largest durations measured there were 42.6~s until sustained lag and 6.9~s per rollout. The V1b mixed-version window was expected to last about 194~s: the 180~s gap between the two rollouts plus both rollouts. The observation window was therefore set to 600~s, which is more than twice each of these values. The warm-up was set to 180~s and the drain limit to 300~s.
+
+\begin{table}[!t]
+\caption{Executed Experiment}\label{tab:executed}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.42\columnwidth}|L{0.5\columnwidth}|}
+\hline
+\textbf{Item} & \textbf{Value} \\
+\hline
+Cells (V1a / V1b / V1c) & 18 / 60 / 8 = 86 \\ \hline
+Runs & 258 (3 replications per cell, random order, fixed seed) \\ \hline
+Load & 10 requests/s, unique event ID per request \\ \hline
+Warm-up / observation / drain limit & 180~s / 600~s / 300~s \\ \hline
+Messages per run & 1,800 before and 6,000 after the injection \\ \hline
+Deployment gap (V1b) & 180~s between the producer and consumer rollouts \\ \hline
+Machine time & about 62~h in five sessions \\ \hline
+\end{tabular}
+\end{table}
+
+Because the time to first signal and the mixed-version window compare timestamps from different processes, every run checks wall-clock drift before it starts and at each phase. In the five sessions that make up the matrix, the largest drift in any run was 61~ms. The 42 runs of an earlier session, in which a host misconfiguration made the clock jump by 1--4~s, were repeated and are excluded; the repetition gave the same outcome class and first signal in all 42 runs.
+
+\subsection{Pilot}\label{sec:pilot}
+
+The pilot replicated both incidents with three replications per configuration, and every configuration gave the same outcome class in its three replications.
+\begin{itemize}
+  \item \textbf{First incident (sink column renamed).} With both error policies, every message after the change was rejected by the sink database (6,000 consumption failures per run), which is the symptom of the incident.
+  \item \textbf{Second incident (source column renamed).} With Avro + BACKWARD, the producer failed to publish every event after its write path was rolled out (5,954--5,963 events never produced per run), which is the symptom of the incident. With schemaless JSON and a DTO, the same change did not stop publishing: the events were published with \emph{null} in the renamed field (5,956--5,958 silent failures per run). This is a different symptom from the incident and a worse one, because nothing fails.
+\end{itemize}
+The pilot also resolved the open question for H1: the renamed Eloquent attribute is read as \emph{null} without an error, and the request is not rejected by a \texttt{QueryException} before produce. Both conditions for proceeding to the full matrix were met.
+
+\subsection{RQ1: Failure Manifestation}\label{sec:rq1}
+
+All 86 cells gave the same outcome class in their three replications, so the outcome is a deterministic function of the factor levels and of the implementation choices in Section~\ref{sec:techniques}. Divergence was the worst label in 186 of 258 runs (72\%), silent failure in 54 and no impact in 18 (Table~\ref{tab:classes}). Divergence covers two mechanisms with very different consequences. Events that were never produced leave no trace in the topic, so they can only be recovered from the source database. Events that failed at the consumer are still in the topic and can be replayed. Of the divergence runs, 84 lost events only before the topic, 66 only at the consumer, and 36, all in V1b, lost events in both places at different phases of the deployment.
+
+\begin{table}[!t]
+\caption{Worst Message Label per Run, by Change Group (Runs)}\label{tab:classes}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.18\columnwidth}|C{0.13\columnwidth}|C{0.13\columnwidth}|C{0.09\columnwidth}|C{0.11\columnwidth}|C{0.1\columnwidth}|C{0.09\columnwidth}|}
+\hline
+& \multicolumn{3}{c|}{\textbf{Divergence}} & & & \\
+\textbf{Group} & \textbf{Never produced} & \textbf{Consump\-tion failure} & \textbf{Both} & \textbf{Silent failure} & \textbf{No impact} & \textbf{Total} \\
+\hline
+V1a (source DB) & 36 & 12 & 0 & 6 & 0 & 54 \\ \hline
+V1b (producer code) & 48 & 30 & 36 & 48 & 18 & 180 \\ \hline
+V1c (sink DB) & 0 & 24 & 0 & 0 & 0 & 24 \\ \hline
+\textbf{Total} & \textbf{84} & \textbf{66} & \textbf{36} & \textbf{54} & \textbf{18} & \textbf{258} \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{fig1-outcome-by-change.pdf}
+  \caption{Worst message label per run and change type, with divergence split by where events were lost (share of runs; counts in the segments).}\label{fig:outcome}
+\end{figure*}
+
+Fig.~\ref{fig:outcome} breaks the outcome down by change type. Hard failure never appears as a run class, but only because it is ranked below the other labels. At the message level, 1,498 hard failures occurred in the 36 runs that rename or drop a source column (32--54 HTTP 5xx per run). They came from old producer pods that still wrote the old column during the write-path rollout of about 5~s. Hard failure is therefore the visible, short-lived part of a V1a failure, and it is followed by a silent or divergent failure that lasts until the end of the run.
+
+\subsubsection{Source database changes (V1a)}
+The payload construction and the serialization configuration decide the outcome. With schemaless JSON and a DTO, renaming or dropping \texttt{unit\_kerja} makes the attribute \emph{null}, and the message is delivered and stored with a \emph{null} value (silent failure, 5,957--5,966 messages per run). With entity serialization and JSON, the payload key changes and the consumer fails to read the field (divergence through consumption failure). With Avro under either compatibility mode, the \emph{null} or renamed field violates the registered v1 schema, so serialization fails after the row has been committed (divergence, never produced). The producer still uses the v1 schema, so the registry never receives a new schema and never takes part: in all 36 V1a Avro runs the first signal was an encode error in the producer log, and no registry rejection occurred. Changing \texttt{gaji\_pokok} to \texttt{numeric(15,2)} makes PDO return a string such as \texttt{"4500000.00"}. Avro rejects it at the producer, and with JSON the sink database rejects it on insert into a \texttt{bigint} column. Every V1a configuration therefore fails, and the configuration only decides where.
+
+\subsubsection{Producer code changes (V1b)}
+Table~\ref{tab:v1b} shows the outcome per change, serialization and deployment order. The DTO and entity payloads gave identical outcomes in every V1b cell, so they are merged.
+
+\begin{table*}[!t]
+\caption{Outcome Class of V1b Cells (DTO and Entity Identical; 6 Runs per Entry)}\label{tab:v1b}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.17\textwidth}|C{0.12\textwidth}|C{0.12\textwidth}|C{0.12\textwidth}|C{0.12\textwidth}|C{0.12\textwidth}|C{0.12\textwidth}|}
+\hline
+& \multicolumn{2}{c|}{\textbf{Schemaless JSON}} & \multicolumn{2}{c|}{\textbf{Avro + BACKWARD}} & \multicolumn{2}{c|}{\textbf{Avro + FULL}} \\
+\hline
+\textbf{Change} & \textbf{Producer first} & \textbf{Consumer first} & \textbf{Producer first} & \textbf{Consumer first} & \textbf{Producer first} & \textbf{Consumer first} \\
+\hline
+Rename field & divergence & divergence & divergence & divergence & divergence & divergence \\ \hline
+Drop field & divergence & silent & divergence & silent & divergence & divergence \\ \hline
+Add required field & no impact & divergence & divergence & divergence & divergence & divergence \\ \hline
+Change type & no impact & no impact & divergence & divergence & divergence & divergence \\ \hline
+Change meaning & silent & silent & silent & silent & silent & silent \\ \hline
+\end{tabular}
+\end{table*}
+
+\begin{table}[!t]
+\caption{Avro Cells under Produce-Time Registration (Observed) and a Pre-Deploy Check of the Producer Schema with Independently Deployed Consumers (Derived)}\label{tab:ci}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.44\columnwidth}|C{0.2\columnwidth}|C{0.22\columnwidth}|}
+\hline
+\textbf{Worst label (cells)} & \textbf{Observed} & \textbf{Pre-deploy check} \\
+\hline
+Prevented & -- & 0 \\ \hline
+Divergence, with events never produced & 40 & 12 \\ \hline
+Divergence, consumption failure only & 2 & 26 \\ \hline
+Silent failure & 10 & 14 \\ \hline
+\textbf{Total} & \textbf{52} & \textbf{52} \\ \hline
+\end{tabular}
+\end{table}
+
+Six patterns stand out:
+\begin{itemize}
+  \item \textbf{The registry rejects incompatible contracts only after the commit.} With Avro, the producer's v2 schema is rejected by the registry (HTTP 409) in every incompatible case, but, because schemas are registered at produce time, only after the source row has been committed. In the 42 producer-first Avro runs with a rejection, 5,945--5,967 messages per run were never produced. Under BACKWARD, producer first is also the upgrade order that the compatibility mode does not support \cite{confluentcompat}.
+  \item \textbf{Checking the producer's schema before deployment changes how failures happen, not whether they happen.} To separate the effect of produce-time registration, every v2 schema was submitted to the registry's compatibility check against v1, as the producer's deployment pipeline would do. Renaming a field, adding a required field and changing a type were rejected under both modes; dropping a field passed BACKWARD and failed FULL; the change of meaning passed both. A compatible schema behaves at runtime exactly as in the observed runs. A rejected schema stops the producer deployment, but the consumer team, deploying independently, still rolls out its v2 consumer, which then reads v1 messages for the rest of the run; this is the behaviour of the gap phase of the consumer-first cells. Table~\ref{tab:ci} shows the result: none of the 52 Avro cells is prevented. Of the 28 cells whose schema the check rejects, 24 move from events that were never produced, which can only be rebuilt from the source database, to consumption failures, which can be replayed from the topic once the consumer is fixed; the other 4, the dropped field under FULL, turn from divergence into silent \emph{null} values. The 12 V1a cells are unaffected because their schema never changes, and the changes the check accepts fail as before.
+  To confirm the derivation, four cells were run three times each with automatic registration disabled in the producer, v1 registered at reset, and the v2 schema checked and registered before the producer rollout, or the rollout skipped when the check failed. All 12 runs gave the derived class. Renaming the source column (V1a, DTO, BACKWARD) still failed at encoding in the producer (5,954--5,956 events never produced, first signal in the producer log after 2.3--3.0~s). The dropped field consumer first passed the check and stored 5,975--5,978 \emph{null} values with no signal. For the renamed field, the check blocked the producer in all six runs. Producer first, the 1,800 messages of the gap were consumed correctly, and the v2 consumer, rolled out after the gap, failed on the 4,170--4,173 messages that followed (first signal in the consumer log 182--183~s after the injection). Consumer first, the v2 consumer failed on all 5,968--5,977 messages after its rollout. No run had a message that was never produced.
+  \item \textbf{Change of meaning passes every mechanism.} Sending \texttt{gaji\_pokok} in cents keeps the field name and type, so the registry accepts the schema and the consumer accepts the message. About 1,800 messages, which is the 180~s deployment gap at 10 messages/s, are stored with values 100 times too large. This happened in 36 of 36 runs.
+  \item \textbf{Deployment order decides how a dropped field fails.} Consumer first, the v2 consumer stops reading \texttt{unit\_kerja} and stores \emph{null}, silently, until the end of the run, because the sink column is still there and is no longer filled. Producer first, the old consumer fails on the missing key until it is upgraded. Avro + FULL rejects the drop in both orders, whereas BACKWARD allows it. BACKWARD compatibility is documented as requiring consumers to be upgraded first \cite{confluentcompat}; here, following that order turned a loud consumer failure into a silent one.
+  \item \textbf{Schemaless JSON tolerates two changes.} The v1 consumer passes a numeric string through unchanged and PostgreSQL casts it on insert into the \texttt{bigint} column, so changing the type had no impact in either order. An extra required field is ignored by the old consumer when the producer is upgraded first.
+  \item \textbf{Consumer-first Avro fails in two phases.} During the gap, the v2 consumer cannot read v1 messages (about 1,820 consumption failures). After the producer rollout, the registry rejects the v2 schema (about 4,160 messages never produced).
+\end{itemize}
+
+\subsubsection{Sink database changes (V1c)}
+All four V1c changes gave divergence under both error policies, because every insert after the change failed. The error policy only changed the effect on the partition. With commit-and-skip, failed messages were dropped and the maximum lag stayed at 1. With retry-without-commit, the partitions stopped and the lag grew to 6,000, which is every message after the injection.
+
+\subsection{RQ2: Detection and Impact}\label{sec:rq2}
+
+Of the 240 runs with an impact, 186 produced a signal for their worst label and 54 did not (Fig.~\ref{fig:detection}). The runs without a signal are exactly the silent failures. That no log reported them follows from the definition of the label; what the data add is that neither HTTP status nor consumer lag revealed them either. The first signal depends on where the failure occurs: the producer log for V1a with Avro, the consumer log or the sink database for V1a with JSON, the sink database for V1c, and the registry or the consumer log for V1b. The sustained-lag signal (lag above 100 for 30~s) was never the first signal.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{fig2-detection-by-change.pdf}
+  \caption{First observable signal per change type (share of runs; counts in the segments).}\label{fig:detection}
+\end{figure*}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig3-time-to-detect.pdf}
+  \caption{Time to first signal per signal type (log scale). Values below 10~ms are drawn at 10~ms.}\label{fig:ttd}
+\end{figure*}
+
+\subsubsection{Time to first signal}
+Failures with a signal produced it within seconds (Fig.~\ref{fig:ttd}, Table~\ref{tab:ttd}). These times are mechanical: they measure how soon the failing code path runs after the change, not how soon an operator would notice, so they are a lower bound on detection in practice. Sink database errors appeared within 0.05~s, because the first insert after the migration fails. The producer log, the consumer log and the registry reported after a median of 2.2--2.5~s, which is the time until the first pod of the new version serves traffic. Two exceptions stand out. Changing a source column type produced a signal within 60~ms by the producer log or the sink database, because no rollout is needed. Dropping a field under Avro + FULL with consumer-first deployment gave its first signal only after 182--183~s: the v2 consumer reads v1 messages without error but stores \emph{null} for the dropped field (about 1,815 silent failures during the gap), and the registry rejects the producer only at the second rollout.
+
+\begin{table}[!t]
+\caption{Time to First Signal per Signal Type}\label{tab:ttd}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|L{0.34\columnwidth}|C{0.12\columnwidth}|C{0.18\columnwidth}|C{0.24\columnwidth}|}
+\hline
+\textbf{First signal} & \textbf{Runs} & \textbf{Median (s)} & \textbf{Range (s)} \\
+\hline
+Sink DB error & 30 & 0.03 & 0.02--0.05 \\ \hline
+Consumer log & 72 & 2.2 & 1.7--11.0 \\ \hline
+Producer log & 36 & 2.3 & 0.04--3.3 \\ \hline
+Registry (HTTP 409) & 48 & 2.5 & 2.2--183 \\ \hline
+No signal & 54 & \multicolumn{2}{c|}{censored at 600~s} \\ \hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Affected messages and recovery}
+When a failure occurs, it affects all traffic until something changes on the other side; since no remediation is applied, the counts below are bounded by the 600~s window. All V1a and V1c runs affected 6,000 of 6,000 messages, and the failing V1b changes affected 5,958--5,970 (median). The exception is the change of meaning, which affected 1,778--1,827 messages (30\%). Failures stopped by themselves in 54 of 240 impacted runs, all in V1b: renaming a field with JSON, adding a required field with JSON and consumer-first, and the change of meaning. In each case recovery came 182--186~s after the injection, when the second side was upgraded and the two sides agreed again. All other failures, including every V1a and V1c failure, lasted until the end of the observation window.
+
+\subsubsection{Mixed-version window}
+Producer pods of two versions served traffic together for a median of 4.4~s (2.3~s for JSON producer-first). In the topic, the last v1 message was produced 2.3--3.8~s (median per change) after the first v2 message. These windows are short compared with the period in which the producer and consumer run different contract versions. That period is set by the 180~s deployment gap, a design constant, so it is an input rather than a measurement; what the runs show is that the V1b failures and the 1,800 wrong values of the change of meaning occur within it, and that the few seconds of a single rollout contribute little. Consumer lag stayed at most 21 messages in all V1b runs, so no backlog of old-version messages was consumed after a rollout. Whether a backlog extends the mismatch beyond the deployment gap is therefore not answered by this experiment.
+
+\subsection{Failure Taxonomy}
+
+Table~\ref{tab:taxonomy} condenses the results into nine mechanisms. Each row names where the change is made, what goes wrong, which cells show it, how it manifests, the first signal and whether it ends without intervention. Because the outcome of every cell is deterministic, every cell of the matrix falls into exactly one row, or into two rows in sequence for V1b cells that fail differently before and after the second rollout.
+
+\begin{table*}[!t]
+\caption{Failure Taxonomy of Schema Drift in Kafka Integration with Application-Level Publishing}\label{tab:taxonomy}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|C{0.025\textwidth}|L{0.2\textwidth}|L{0.22\textwidth}|L{0.16\textwidth}|L{0.15\textwidth}|L{0.14\textwidth}|}
+\hline
+\textbf{No} & \textbf{Mechanism} & \textbf{Cells} & \textbf{Manifestation} & \textbf{First signal (median)} & \textbf{Recovery} \\
+\hline
+\multicolumn{6}{|l|}{\textit{Change in the source database (V1a)}} \\ \hline
+M1 & Payload reads a column that no longer exists & Rename, drop; DTO + JSON & Silent failure (\emph{null}) & None & Persists \\ \hline
+M2 & Changed key or type reaches the consumer & Rename, drop with entity + JSON; type with JSON & Divergence, consumption failure & Consumer log 2.3~s; sink DB $<$0.1~s & Persists \\ \hline
+M3 & Value violates the unchanged registered schema & All V1a with Avro & Divergence, never produced, after commit & Producer log 0.04--3.3~s; registry not involved & Persists \\ \hline
+\multicolumn{6}{|l|}{\textit{Change in the producer contract (V1b)}} \\ \hline
+M4 & Incompatible schema rejected at produce time & Avro, producer side upgraded (except drop under BACKWARD) & Divergence, never produced, after commit & Registry 409, $\approx$2.5~s after the producer rollout starts & Persists \\ \hline
+M5 & Reader cannot read the writer's messages & JSON rename; JSON add-required consumer first; drop producer first; Avro consumer first during the gap & Divergence, consumption failure & Consumer log 1.8--2.5~s & At second rollout (JSON rename, add-required); otherwise followed by M4 or M6 \\ \hline
+M6 & Field dropped while the sink still stores it & Drop, consumer first (JSON, BACKWARD; FULL during the gap); drop producer first after the consumer rollout & Silent failure (\emph{null}) & None & Persists, or followed by M4 (FULL) \\ \hline
+M7 & Same name and type, different meaning & Change of meaning, all configurations & Silent failure (values $\times$100) & None & At consumer rollout ($\approx$184~s) \\ \hline
+M8 & Change tolerated by schemaless JSON & Change type (JSON); add-required, producer first (JSON) & No impact & -- & -- \\ \hline
+\multicolumn{6}{|l|}{\textit{Change in the sink database (V1c)}} \\ \hline
+M9 & Sink rejects the write & All V1c & Divergence, consumption failure; skip: logged loss; retry: stalled partition & Sink DB error $<$0.1~s & Persists \\ \hline
+\end{tabular}
+\end{table*}
+
+\subsection{Hypothesis Verification}
+
+Table~\ref{tab:hypotheses} summarises the verdict on each hypothesis.
+
+\begin{table*}[!t]
+\caption{Verification of Hypotheses}\label{tab:hypotheses}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|C{0.04\textwidth}|L{0.13\textwidth}|L{0.72\textwidth}|}
+\hline
+\textbf{H} & \textbf{Verdict} & \textbf{Evidence} \\
+\hline
+H1 & Supported & V1a rename/drop with DTO and JSON: the attribute is read as \emph{null} without an error, and 5,957--5,966 messages per run are delivered and stored with \emph{null} (silent failure, 6 of 6 runs). \\ \hline
+H2 & Not supported & V1a rename/drop with entity serialization and JSON: the consumer raises an error on the missing key, so the outcome is divergence through consumption failure, with a consumer-log signal after a median of 2.3~s. \\ \hline
+H3 & Supported & V1a with Avro (36 runs) and V1b producer-first with Avro (42 runs with a registry rejection): serialization or registration fails after the database commit, the message is never produced, and the consumer logs nothing. \\ \hline
+H4 & Supported (control) & Change of meaning: silent failure in 36 of 36 runs across all serialization configurations and deployment orders, with no signal; about 1,800 values per run were stored 100 times too large. \\ \hline
+H5 & Partially supported & Retry-without-commit stopped the partitions, and lag grew to 6,000 in 12 of 12 runs. Commit-and-skip lost every message after the change, but each loss was logged as a sink database error within 0.1~s, so the loss is not silent at the log level. \\ \hline
+\end{tabular}
+\end{table*}
+
+% ==================== V ====================
+\section{Discussion}
+
+\subsection{Implications}
+
+\textbf{Database-side changes bypass the schema registry entirely.} Both motivating incidents were database changes, and in the experiment no source or sink database change ever reached the registry. A source column change makes the producer emit values that violate a schema the registry already accepted (M3), and a sink column change fails after the message has been read (M9). This holds regardless of when schemas are registered, because no new schema is involved. Protecting these changes requires checks on the database migration itself, or end-to-end reconciliation.
+
+\textbf{For contract changes, an Avro registry relocates failures rather than preventing them.} With produce-time registration, the registry check runs after the database commit, so a rejected schema turns into rows that exist only at the source (M4). Divergence is easier to notice than silent corruption: the producer log or the registry reports it within seconds. Repairing it, however, requires replaying from the source database, because the events never existed. Checking the producer's schema before deployment moves the rejection to the pipeline, but with independently deployed consumers it prevented none of the 52 Avro cells (Table~\ref{tab:ci}): the consumer team still deploys a v2 consumer that cannot read v1 messages. What the check does buy is recoverability. Events are no longer lost before the topic; they wait in the topic and can be replayed once the consumer is fixed. The check cannot stop the changes that the compatibility mode accepts, and those included every Avro cell that ended silently: a dropped field under BACKWARD (M6) and a change of meaning (M7). Preventing contract failures therefore requires a gate that covers the consumer's deployment as well, which is a coordination step between teams rather than a property of the registry.
+
+\textbf{Silent failures produce no signal at all.} By the definition of the label no log reported them, and in addition no registry response, HTTP status or lag threshold revealed any of the 54 silent-failure runs. Detecting them requires comparing data across systems, as the three-way oracle does, or validating values semantically. Value-range changes were also the defects that escaped contract tests in \cite{schwarz2025}.
+
+\textbf{Deployment order is a design decision with failure consequences.} For the same dropped field, consumer first produced silent failure and producer first produced divergence. Under BACKWARD compatibility, the documented order (consumers first) is the one that ended silently. This extends the rolling-update findings of \cite{yaroshynskyi2025} to asynchronous integration, where the critical window is the gap between two independent rollouts rather than the few seconds of a single rollout.
+
+\textbf{Failures in the source and sink databases persist.} Every V1a and V1c failure lasted until the end of observation, because no later deployment brings the two sides back into agreement. Contract failures, by contrast, ended by themselves in 54 runs once the second side was upgraded.
+
+\textbf{Deterministic outcomes still had to be measured.} Because every cell is deterministic, one may ask whether the outcomes could have been derived by reasoning about the stack. The hypotheses, stated before the runs from the documented behaviour of Laravel, laravel-kafka and the registry, show the limits of that reasoning. H2 predicted silent \emph{null} values with entity serialization, but the consumer failed on the missing key. H5 predicted silent loss under commit-and-skip, but every loss was logged. H3 was supported in its outcome but not in its mechanism for V1a: the schema never changed, and the value failed to encode against the registered v1 schema, so the registry played no part. The pre-deploy arm showed the same limit. A derivation from the documented behaviour counted the rejected producer-first cells as prevented, and only a dry run showed that the independently deployed v2 consumer still fails on v1 messages, so that no cell is prevented (Table~\ref{tab:ci}). Running the system also gave the quantities that reasoning does not: how many messages are affected, when the first signal appears and how long each failure lasts.
+
+\subsection{Threats to Validity}\label{sec:threats}
+
+\textbf{Internal validity.}
+\begin{itemize}
+  \item The oracle defines silent failure as a mismatch without an error in any log, so ``no log signal'' is implied by that definition. What the definition does not imply is that the HTTP and lag signals also stayed silent.
+  \item Narrowing \texttt{nip} required \texttt{USING left(nip, 10)}, which also truncated the 1,800 warm-up rows. Those rows are excluded from the counts of affected messages.
+  \item Three replications per cell test whether the outcome class is stable; they do not support statistical inference. Between replications, the number of affected messages varied by at most 96 (1.6\%) and the class not at all, so a single replication per cell would have given the same classes.
+\end{itemize}
+
+\textbf{Construct validity.}
+\begin{itemize}
+  \item The changes are deliberately naive. The v2 consumer understands only the v2 contract, the v2 Avro schemas have no defaults or aliases, and producers register schemas automatically.
+  \item Consumer-first results for renaming or adding a field are therefore worse than in teams that use tolerant readers or expand--contract migrations.
+  \item A signal is a log line, an HTTP status, a registry response or a lag threshold, not an alert; the time to first signal is a lower bound on the time until a team notices.
+  \item The mixed-version period is fixed by the 180~s deployment gap, and the number of affected messages is bounded by the 600~s observation window; both scale with these constants.
+\end{itemize}
+
+\textbf{External validity.}
+\begin{itemize}
+  \item All runs used one stack (Laravel with default configuration), one data domain, synthetic load at 10 requests/s and a single-node local cluster on a laptop.
+  \item The producer runs on the PHP built-in web server with a new Kafka producer per request. Absolute latencies and signal times may differ in production deployments. Outcome classes depend on serialization and validation logic, so they are more likely to transfer, but only to stacks with the same defaults: a consumer that reads missing keys as \emph{null}, or a framework in strict mode, would move some cells between taxonomy rows.
+  \item Consumer lag never built up, so the effect of a backlog of old-version messages is not covered.
+  \item V1c was run only with DTO payloads and schemaless JSON, and JSON Schema serialization is not covered. Unlike Avro, JSON Schema validates payloads only when the serializer is configured to do so, which the Confluent serializer is not by default \cite{confluentjson}, so the outcomes of source-side changes may differ.
+\end{itemize}
+
+% ==================== VI ====================
+\section{Conclusion}
+
+This study characterized experimentally how 12 kinds of uncoordinated schema change propagate through Kafka-based integration with application-level publishing, over 258 runs in 86 cells.
+
+\begin{itemize}
+  \item \textbf{RQ1.} The outcome was a deterministic function of the change and the configuration, and the nine mechanisms of Table~\ref{tab:taxonomy} cover every cell. Source--sink divergence was the worst label in 72\% of runs, split between events never produced and events that failed at the consumer; silent failure was the worst label in 21\%. Hard failures occurred only as a short burst during the write-path rollout of source database changes. Database-side changes never reached the schema registry. Incompatible Avro contract changes were rejected by the registry, but only after the database commit. A pre-deploy check of the producer schema would have prevented none of the 52 Avro cells when consumers deploy independently; it turns events lost before the topic into consumption failures that can be replayed, and the changes it accepts, the change of meaning and a dropped field under BACKWARD, still fail, silently in consumer-first order.
+  \item \textbf{RQ2.} Failures with a signal produced it within a median of 0.03--2.5~s, at a place determined by where the change was made. The 54 silent-failure runs produced no signal of any kind. Failures affected all traffic until the other side changed. They ended by themselves only when a later rollout brought the producer and consumer back into agreement; source and sink database changes never did.
+\end{itemize}
+
+Future work will evaluate mitigations, including pre-deploy schema checks, serialize-before-commit, the transactional outbox, tolerant readers and dead-letter queues. It will also study consumer backlogs during rollouts and build detectors for silent failure using the data collected in this study.
+
+% ==================== REFERENCES ====================
+
+% ==================== REFERENCES ====================
+% Lets the last two lines of the final reference fit on the last page instead of a new one.
+\IEEEtriggercmd{\enlargethispage{2\baselineskip}}
+\IEEEtriggeratref{22}
+\bibliographystyle{IEEEtran}
+\bibliography{article}
+
+\end{document}

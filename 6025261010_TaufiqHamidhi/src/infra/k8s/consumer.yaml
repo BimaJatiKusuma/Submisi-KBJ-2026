@@ -1,0 +1,58 @@
+# Consumer: 3 replicas in one consumer group, `php artisan kafka:consume`, manual commit.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: consumer-env
+  namespace: kbj
+data:
+  APP_KEY: "base64:a2JqLXRlc3RiZWQtY29uc3VtZXIta2V5LTMyYnl0ZXM="
+  DB_CONNECTION: pgsql
+  DB_HOST: db-sink
+  DB_PORT: "5432"
+  DB_DATABASE: sdm_replika
+  DB_USERNAME: kbj
+  DB_PASSWORD: kbj
+  KAFKA_BROKERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+  KAFKA_TOPIC: pegawai.events
+  KAFKA_CONSUMER_GROUP_ID: pegawai-replika
+  KAFKA_OFFSET_RESET: earliest
+  KAFKA_BROKER_ADDRESS_FAMILY: v4
+  KAFKA_CACHE_DRIVER: array
+  CACHE_STORE: array
+  PAYLOAD: dto
+  SERDE: json
+  ERROR_POLICY: skip
+  SCHEMA_REGISTRY_URL: http://schema-registry:8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer
+  namespace: kbj
+  labels: {app: consumer}
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels: {app: consumer}
+  template:
+    metadata:
+      labels: {app: consumer}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: consumer
+          image: consumer:v1
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef: {name: consumer-env}
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef: {fieldPath: metadata.name}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
