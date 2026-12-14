@@ -1,0 +1,4 @@
+kelompok vs normal,AUROC skor model,AUROC jarak ke train
+1) novel (tidak ada di train),0.7575,0.8607
+2) langka di train (<100 baris),0.5526,0.7896
+3) umum di train (>=100 baris),0.9935,0.3751
