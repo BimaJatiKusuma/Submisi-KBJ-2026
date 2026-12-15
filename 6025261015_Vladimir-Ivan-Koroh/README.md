@@ -45,18 +45,11 @@ Submisi-KBJ-2026/
 │ └── KBJ_References.bib
 │
 ├── src/
-│ ├── baseline/
-│ ├── novelty_detection/
-│ └── adaptation/
 │
 ├── results/
-│ ├── baseline/
-│ ├── novelty_detection/
-│ └── adaptation/
 │
 ├── datasets.md
 ├── requirements.txt
-├── environment-freeze.txt
 ├── THIRD_PARTY_NOTICES.md
 ├── LICENSE
 └── README.md
@@ -106,10 +99,3 @@ To reproduce the experiments, users should:
 The repository's experimental scripts, configurations, and result files provide additional details required to reproduce the extensions introduced in this study.
 
 Reproduction of the original NRASecure results may require access to additional experimental details or data from the original authors.
-
-## License
-
-This work is licensed under the
-[Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License](https://creativecommons.org/licenses/by-nc-nd/4.0/).
-
-[![CC BY-NC-ND 4.0](https://licensebuttons.net/l/by-nc-nd/4.0/88x31.png)](https://creativecommons.org/licenses/by-nc-nd/4.0/)

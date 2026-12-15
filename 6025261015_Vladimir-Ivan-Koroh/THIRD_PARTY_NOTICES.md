@@ -43,5 +43,3 @@ This project builds upon the NRASecure framework described in:
 Results in Engineering (2026).
 
 DOI: https://doi.org/10.1016/j.rineng.2026.111290
-
-The original publication is distributed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0) license.
