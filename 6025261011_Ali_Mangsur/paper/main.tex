@@ -1,7 +1,7 @@
 \documentclass[a4paper,journal]{IEEEtran}
 
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsmath,amssymb,amsfonts,bm}
 \usepackage{array}
 \usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
 \usepackage{textcomp}
@@ -15,6 +15,21 @@
 \usepackage{tikz}
 
 \hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore het-er-o-ge-neous}
+\raggedbottom
+\makeatletter
+\def\@IEEEsection{\@startsection{section}{1}{\z@}{3.0ex plus 1.5ex minus 1.5ex}%
+{0.7ex plus 1ex minus 0ex}{\normalfont\normalsize\centering\bfseries}}%
+\renewcommand{\section}{\@ifstar{\@IEEEsectionStar}{\@IEEEsectionReg}}%
+\newcommand{\@IEEEsectionStar}[1]{\@IEEEsection*{\MakeUppercase{#1}}}%
+\newcommand{\@IEEEsectionReg}[1]{\@IEEEsection{\MakeUppercase{#1}}}%
+\def\@IEEEsubsection{\@startsection{subsection}{2}{\z@}{3.5ex plus 1.5ex minus 1.5ex}%
+{0.7ex plus .5ex minus 0ex}{\normalfont\normalsize\bfseries\itshape}}%
+\renewcommand{\subsection}[1]{\@IEEEsubsection{\MakeUppercase{#1}}}%
+\def\subsubsection{\@startsection{subsubsection}{3}{\parindent}{0ex plus 0.1ex minus 0.1ex}%
+{0ex}{\normalfont\normalsize\bfseries\itshape}}%
+\makeatother
+\renewcommand{\labelenumi}{\textbf{\theenumi)}}
+\renewcommand{\labelenumii}{\textbf{\theenumii)}}
 
 \usetikzlibrary{shapes.geometric,positioning,arrows.meta,fit,backgrounds}
 
@@ -29,25 +44,25 @@
 
 \title{Job Grouping-Based Multi-Output Quantile Prediction for Peak Resource Usage on Heterogeneous HPC Clusters Using the MIT Supercloud Dataset}
 
-\author{Ali~Mangsur, M.~Rifqi~R., and~Tohari~Ahmad\\
+\author{Ali~Mangsur\\
 \vspace{0.12cm}\small
 Master Program in Informatics, Faculty of Intelligent Electrical and Informatics Technology\\
 Sepuluh Nopember Institute of Technology (ITS), Surabaya, Indonesia\\
 6025261011@student.its.ac.id}
 
 \markboth{Preprint Manuscript}%
-{Mangsur \MakeLowercase{\textit{et al.}}: Job Grouping-Based Multi-Output Quantile Prediction}
+{Mangsur: Job Grouping-Based Multi-Output Quantile Prediction}
 
 \begin{document}
 
 \maketitle
 
-\begin{abstract}
+\begin{abstract}\boldmath
 Heterogeneous high-performance computing (HPC) clusters often experience resource underutilization and long queue delays because users submit conservative resource requests, whereas under-allocation of host memory risks job termination from out-of-memory (OOM) errors. Conventional predictive schedulers typically estimate a single metric using conditional means or heuristic safety margins. This study evaluates a framework that combines pre-runtime job grouping with multi-output quantile regression ($\tau = 0.95$) to estimate 95th-percentile peak usage across four resource dimensions concurrently: CPU utilization, host memory (RAM), GPU compute utilization, and GPU memory (VRAM). Using 309,037 completed jobs from the MIT Supercloud dataset arranged in a strict chronological split (61,808 test jobs), CatBoost conditioned on static cluster identity attains the lowest composite pinball loss ($1.330 \times 10^6$) and limits host RAM under-prediction to 13.81\%, compared with 53.39\% for mean-squared regression. A two-tier hierarchical LightGBM configuration limits GPU VRAM under-prediction to 5.56\%, near the nominal 5.0\% risk target at $\tau = 0.95$. Adding hardware telemetry from the first five minutes of execution reduces GPU memory under-prediction by 72.7\% relative to static scheduler metadata alone (from 20.39\% to 5.56\% under hierarchical LightGBM, and 71.2\% within the baseline configuration). Trace replay simulations against Slurm accounting records show that quantile-based bounds reduce statically requested host memory allocations by 36.4\% to 57.1\% along a quantifiable trade-off curve between memory reserve and OOM risk.
 \end{abstract}
 
 \begin{IEEEkeywords}
-High-performance computing, job grouping, K-Means clustering, multi-output quantile regression, peak resource usage, MIT Supercloud, Slurm trace replay.
+Clustering, high-performance computing, job scheduling, machine learning, quantile regression, resource allocation.
 \end{IEEEkeywords}
 
 \input{sections/01-introduction}
@@ -57,6 +72,8 @@ High-performance computing, job grouping, K-Means clustering, multi-output quant
 \input{sections/05-evaluation}
 \input{sections/06-discussion}
 \input{sections/07-conclusion}
-\input{references}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}

@@ -22,10 +22,11 @@ High-performance computing, job grouping, K-Means clustering, multi-output quant
 ## Directory Structure
 ```text
 6025261011_Ali_Mangsur/
+├── .gitignore                             # LaTeX build artifacts ignore rules (*.aux, *.log, *.bbl, etc.)
 ├── README.md                              # Research overview, metadata, license scope, and environment details
 ├── LICENSE                                # Dual license for source code (MIT) and paper/results (CC BY 4.0)
 ├── datasets.md                            # Official URLs for the MIT SuperCloud dataset
-├── paper/                                 # LaTeX manuscript sources (main.tex, sections/, figures/, references.tex) and main.pdf
+├── paper/                                 # LaTeX manuscript sources (main.tex, sections/, figures/, references.bib, IEEEtran.bst) and main.pdf
 ├── src/                                   # Reproducible 4-stage Python pipeline (see src/README.md for execution guide)
 │   ├── README.md
 │   ├── requirements.txt

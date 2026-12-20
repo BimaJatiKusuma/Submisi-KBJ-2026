@@ -410,310 +410,425 @@ def run_quantile_calibration_data(preds):
 
 def generate_all_figures(df_overall, df_boot, df_seg, df_cluster, df_sim, df_calib, fig_dir):
     """
-    Generates 7 publication-grade figures in PNG (300 DPI) and PDF vector format.
+    Generates 7 publication-grade figures in PNG (300 DPI) and PDF vector format
+    at exact IEEEtran 1:1 print widths using sleek 9.0 pt Times-serif typography
+    (90% of 10 pt IEEEtran body font, matching manuscript font family).
     """
     setup_plotting_theme()
     os.makedirs(fig_dir, exist_ok=True)
-    print(f"\n[Figures] Generating 7 Publication Figures into: {fig_dir}...")
+    print(f"\n[Figures] Generating 7 IEEE 1:1 9pt Times-Serif Figures into: {fig_dir}...")
+
+    PARADIGM_ORDER = ['Baseline_Unclustered', 'Paradigm_B_Conditioned', 'Paradigm_C_TwoTier']
+    PARADIGM_COLORS = ['#4C72B0', '#55A868', '#C44E52']
+    PARADIGM_SHORT = {
+        'Baseline_Unclustered': 'Baseline',
+        'Paradigm_B_Conditioned': 'Paradigm B',
+        'Paradigm_C_TwoTier': 'Paradigm C',
+    }
+    ALGO_ORDER = ['LightGBM', 'XGBoost', 'CatBoost']
 
     # --------------------------------------------------------------------------
-    # FIG 1: Paradigm Comparison Pinball Loss across Big Three
+    # FIG 1 (Paper Fig. 2): Paradigm Comparison Pinball Loss — Single Column (3.50 in)
     # --------------------------------------------------------------------------
-    fig, ax = plt.subplots(figsize=(9, 5.5))
-    df_p = df_overall[df_overall['Paradigm'].isin(['Baseline_Unclustered', 'Paradigm_B_Conditioned', 'Paradigm_C_TwoTier'])].copy()
-    
-    # Palette
-    palette = {'Baseline_Unclustered': '#4C72B0', 'Paradigm_B_Conditioned': '#55A868', 'Paradigm_C_TwoTier': '#C44E52'}
-    labels = {'Baseline_Unclustered': 'Baseline (Global)', 'Paradigm_B_Conditioned': 'Paradigm B (Conditioned)', 'Paradigm_C_TwoTier': 'Paradigm C (Two-Tier)'}
-    
-    df_p['Paradigm_Label'] = df_p['Paradigm'].map(labels)
+    fig, ax = plt.subplots(figsize=(3.50, 2.70))
+    df_p = df_overall[df_overall['Paradigm'].isin(PARADIGM_ORDER)].copy()
     df_p['Pinball_Million'] = df_p['mean_pinball_loss'] / 1e6
 
-    sns.barplot(
-        data=df_p,
-        x='Algorithm',
-        y='Pinball_Million',
-        hue='Paradigm_Label',
-        palette=['#4C72B0', '#55A868', '#C44E52'],
-        ax=ax,
-        edgecolor='black',
-        linewidth=0.8
+    x = np.arange(len(ALGO_ORDER))
+    bar_w = 0.26
+    offsets = [-bar_w, 0.0, bar_w]
+
+    for idx, para in enumerate(PARADIGM_ORDER):
+        vals = [
+            df_p.loc[(df_p['Algorithm'] == a) & (df_p['Paradigm'] == para), 'Pinball_Million'].values[0]
+            for a in ALGO_ORDER
+        ]
+        bars = ax.bar(
+            x + offsets[idx], vals, width=bar_w,
+            color=PARADIGM_COLORS[idx], edgecolor='black', linewidth=0.65,
+            label=PARADIGM_SHORT[para], zorder=3
+        )
+        for bar in bars:
+            h = bar.get_height()
+            ax.annotate(
+                f'{h:.2f}',
+                (bar.get_x() + bar.get_width() / 2.0, h),
+                ha='center', va='bottom', fontsize=9.0,
+                rotation=90, xytext=(0, 3), textcoords='offset points'
+            )
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(ALGO_ORDER, fontsize=9.0)
+    ax.set_ylabel(r'Mean Pinball Loss ($\times 10^6$)', fontsize=9.0)
+    ax.set_xlabel('GBDT Algorithm', fontsize=9.0)
+    ax.set_ylim(0, 2.45)
+    ax.set_yticks([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
+    ax.tick_params(axis='both', labelsize=9.0)
+    ax.grid(axis='x', visible=False)
+    ax.legend(
+        loc='upper center', bbox_to_anchor=(0.48, 1.19),
+        ncol=3, frameon=True, facecolor='white', framealpha=0.95,
+        fontsize=9.0, handlelength=1.1, handletextpad=0.35, columnspacing=0.65,
+        borderpad=0.30
     )
 
-    for p in ax.patches:
-        height = p.get_height()
-        if height > 0:
-            ax.annotate(f'{height:.2f}M',
-                        (p.get_x() + p.get_width() / 2., height),
-                        ha='center', va='bottom',
-                        fontsize=9, xytext=(0, 3),
-                        textcoords='offset points',
-                        fontweight='bold')
-
-    ax.set_title('RQ2: Multi-Output Pinball Loss (τ=0.95) across Job Grouping Paradigms', fontweight='bold', pad=15)
-    ax.set_ylabel('Mean Aggregate Pinball Loss (× 10⁶)')
-    ax.set_xlabel('Gradient Boosted Decision Tree (GBDT) Algorithm')
-    ax.legend(title='Clustering Paradigm', frameon=True, facecolor='white', framealpha=0.9)
-    ax.set_ylim(0, df_p['Pinball_Million'].max() * 1.18)
-
-    plt.tight_layout()
+    fig.subplots_adjust(left=0.17, right=0.98, top=0.84, bottom=0.17)
     fig.savefig(os.path.join(fig_dir, "fig1_paradigm_comparison_pinball_loss.png"))
     fig.savefig(os.path.join(fig_dir, "fig1_paradigm_comparison_pinball_loss.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 1: fig1_paradigm_comparison_pinball_loss (.png & .pdf)")
 
     # --------------------------------------------------------------------------
-    # FIG 2: Coverage and UPR Safety across Targets & Paradigms
+    # FIG 2 (Paper Fig. 3): Coverage and UPR Safety — Single Column (3.50 in, 2x1)
     # --------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
-    
-    # Left: UPR for RAM RSS across Paradigms
-    df_upr = df_overall[df_overall['Paradigm'].isin(['Baseline_Unclustered', 'Paradigm_B_Conditioned', 'Paradigm_C_TwoTier'])].copy()
-    sns.barplot(
-        data=df_upr,
-        x='Algorithm',
-        y='rss_kb_upr',
-        hue='Paradigm',
-        palette='Blues_d',
-        ax=axes[0],
-        edgecolor='black'
-    )
-    axes[0].axhline(5.0, color='red', linestyle='--', linewidth=1.5, label='Nominal Target (5.0%)')
-    axes[0].set_title('RAM RSS Under-Prediction Rate (OOM Kill Risk)', fontweight='bold')
-    axes[0].set_ylabel('Under-Prediction Rate (%)')
-    axes[0].set_ylim(0, 45)
-    axes[0].legend(title='Paradigm', loc='upper right')
+    fig, axes = plt.subplots(2, 1, figsize=(3.50, 4.70), sharex=True)
+    df_upr = df_overall[df_overall['Paradigm'].isin(PARADIGM_ORDER)].copy()
 
-    # Right: UPR for VRAM Mem across Paradigms
-    sns.barplot(
-        data=df_upr,
-        x='Algorithm',
-        y='gpu_mem_upr',
-        hue='Paradigm',
-        palette='Reds_d',
-        ax=axes[1],
-        edgecolor='black'
-    )
-    axes[1].axhline(5.0, color='red', linestyle='--', linewidth=1.5, label='Nominal Target (5.0%)')
-    axes[1].set_title('VRAM Memory Under-Prediction Rate (GPU OOM Risk)', fontweight='bold')
-    axes[1].set_ylabel('Under-Prediction Rate (%)')
-    axes[1].set_ylim(0, 25)
-    axes[1].legend(title='Paradigm', loc='upper right')
+    panel_specs = [
+        (axes[0], 'rss_kb_upr', '(a) RAM RSS UPR (Host OOM Risk)', 62.0, [0, 15, 30, 45, 60]),
+        (axes[1], 'gpu_mem_upr', '(b) GPU VRAM UPR (GPU OOM Risk)', 33.0, [0, 10, 20, 30]),
+    ]
 
-    plt.suptitle('HPC Memory Safety: Under-Prediction Rate across Paradigms (Test N = 61,808)', fontweight='bold', y=1.02)
-    plt.tight_layout()
+    for ax, col, title, ymax, yticks in panel_specs:
+        for idx, para in enumerate(PARADIGM_ORDER):
+            vals = [
+                df_upr.loc[(df_upr['Algorithm'] == a) & (df_upr['Paradigm'] == para), col].values[0]
+                for a in ALGO_ORDER
+            ]
+            bars = ax.bar(
+                x + offsets[idx], vals, width=bar_w,
+                color=PARADIGM_COLORS[idx], edgecolor='black', linewidth=0.65,
+                label=PARADIGM_SHORT[para], zorder=3
+            )
+            for bar in bars:
+                h = bar.get_height()
+                ax.annotate(
+                    f'{h:.2f}%',
+                    (bar.get_x() + bar.get_width() / 2.0, h),
+                    ha='center', va='bottom', fontsize=9.0,
+                    rotation=90, xytext=(0, 3), textcoords='offset points'
+                )
+        ax.axhline(5.0, color='#D62728', linestyle='--', linewidth=1.3, label='Target (5.0%)', zorder=4)
+        ax.set_title(title, fontsize=9.2, fontweight='bold', pad=4)
+        ax.set_ylabel('UPR (%)', fontsize=9.0)
+        ax.set_ylim(0, ymax)
+        ax.set_yticks(yticks)
+        ax.tick_params(axis='both', labelsize=9.0)
+        ax.grid(axis='x', visible=False)
+
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(ALGO_ORDER, fontsize=9.0)
+    axes[1].set_xlabel('GBDT Algorithm', fontsize=9.0)
+
+    handles, leg_labels = axes[0].get_legend_handles_labels()
+    bar_order = [1, 2, 3, 0] if 'Target' in leg_labels[0] else [0, 1, 2, 3]
+    handles = [handles[i] for i in bar_order]
+    leg_labels = [leg_labels[i] for i in bar_order]
+    fig.legend(
+        handles, leg_labels, loc='upper center', bbox_to_anchor=(0.54, 0.995),
+        ncol=2, frameon=True, facecolor='white', framealpha=0.95,
+        fontsize=9.0, handlelength=1.3, handletextpad=0.35, columnspacing=1.0,
+        borderpad=0.30
+    )
+
+    fig.subplots_adjust(left=0.15, right=0.98, top=0.84, bottom=0.10, hspace=0.25)
     fig.savefig(os.path.join(fig_dir, "fig2_coverage_and_upr_safety.png"))
     fig.savefig(os.path.join(fig_dir, "fig2_coverage_and_upr_safety.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 2: fig2_coverage_and_upr_safety (.png & .pdf)")
 
     # --------------------------------------------------------------------------
-    # FIG 3: RQ3 Mean Regression (MSE) vs Quantile Regression Disaster
+    # FIG 3 (Paper Fig. 5): Mean Regression (MSE) vs Quantile — Single Column (3.50 in, 2x1)
     # --------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
+    fig, axes = plt.subplots(2, 1, figsize=(3.50, 4.75), gridspec_kw={'height_ratios': [1.18, 1.0]})
 
-    # Left: Target-wise UPR comparison
-    comp_models = df_overall[df_overall['Paradigm'].isin(['Control_Mean_Regression_MSE', 'Baseline_Unclustered']) & (df_overall['Algorithm'] == 'LightGBM')].copy()
-    
-    melt_upr = pd.melt(
-        comp_models,
-        id_vars=['Paradigm'],
-        value_vars=['cpu_util_upr', 'rss_kb_upr', 'gpu_util_upr', 'gpu_mem_upr'],
-        var_name='Target',
-        value_name='UPR'
+    comp_models = df_overall[
+        df_overall['Paradigm'].isin(['Control_Mean_Regression_MSE', 'Baseline_Unclustered'])
+        & (df_overall['Algorithm'] == 'LightGBM')
+    ].copy()
+    row_mse = comp_models[comp_models['Paradigm'] == 'Control_Mean_Regression_MSE'].iloc[0]
+    row_qr = comp_models[comp_models['Paradigm'] == 'Baseline_Unclustered'].iloc[0]
+
+    target_cols = ['cpu_util_upr', 'rss_kb_upr', 'gpu_util_upr', 'gpu_mem_upr']
+    target_names = ['CPU\nUtil', 'RAM\nRSS', 'GPU\nUtil', 'VRAM\nMem']
+    mse_vals = [row_mse[c] for c in target_cols]
+    qr_vals = [row_qr[c] for c in target_cols]
+
+    x4 = np.arange(len(target_names))
+    w2 = 0.36
+    b_mse = axes[0].bar(
+        x4 - w2 / 2, mse_vals, width=w2, color='#C85A17',
+        edgecolor='black', linewidth=0.65, label='Mean Reg. (MSE)', zorder=3
     )
-    target_clean = {
-        'cpu_util_upr': 'CPU Util',
-        'rss_kb_upr': 'RAM RSS',
-        'gpu_util_upr': 'GPU Util',
-        'gpu_mem_upr': 'VRAM Mem'
-    }
-    melt_upr['Target'] = melt_upr['Target'].map(target_clean)
-    melt_upr['Model_Type'] = melt_upr['Paradigm'].apply(lambda x: 'Mean Regression (MSE)' if 'MSE' in x else 'Quantile Reg (τ=0.95)')
-
-    sns.barplot(
-        data=melt_upr,
-        x='Target',
-        y='UPR',
-        hue='Model_Type',
-        palette=['#D95F02', '#1B9E77'],
-        ax=axes[0],
-        edgecolor='black'
+    b_qr = axes[0].bar(
+        x4 + w2 / 2, qr_vals, width=w2, color='#1B8A6B',
+        edgecolor='black', linewidth=0.65, label=r'Quantile ($\tau=0.95$)', zorder=3
     )
-    axes[0].axhline(5.0, color='red', linestyle='--', linewidth=1.5, label='Safety Threshold (5.0%)')
-    axes[0].axhline(50.0, color='grey', linestyle=':', linewidth=1.5, label='Theoretical Mean (50.0%)')
-    axes[0].set_title('Under-Prediction Rate (UPR): MSE vs Quantile', fontweight='bold')
-    axes[0].set_ylabel('UPR (% of Jobs Exceeding Limit)')
-    axes[0].set_ylim(0, 65)
-    axes[0].legend(title='Framework', loc='upper right')
+    for bar in list(b_mse) + list(b_qr):
+        h = bar.get_height()
+        axes[0].annotate(
+            f'{h:.1f}%',
+            (bar.get_x() + bar.get_width() / 2.0, h),
+            ha='center', va='bottom', fontsize=9.0,
+            rotation=90, xytext=(0, 3), textcoords='offset points'
+        )
 
-    # Right: Overall Mean UPR comparison bar
-    mean_comp = pd.DataFrame({
-        'Framework': ['Mean Regression (MSE)\nConditional Expectation', 'Pinball Quantile (τ=0.95)\nUpper Bound Envelope'],
-        'Mean_UPR': [comp_models.loc[comp_models['Paradigm'].str.contains('MSE'), 'mean_upr'].values[0],
-                     comp_models.loc[~comp_models['Paradigm'].str.contains('MSE'), 'mean_upr'].values[0]]
-    })
-    bars = axes[1].bar(mean_comp['Framework'], mean_comp['Mean_UPR'], color=['#D95F02', '#1B9E77'], edgecolor='black', width=0.55)
-    axes[1].axhline(5.0, color='red', linestyle='--', linewidth=1.5, label='Safety Target (5.0%)')
-    axes[1].set_title('Aggregate Multi-Output Under-Prediction Disaster', fontweight='bold')
-    axes[1].set_ylabel('Average UPR (%)')
+    axes[0].axhline(5.0, color='#D62728', linestyle='--', linewidth=1.3, label='Target (5.0%)', zorder=4)
+    axes[0].axhline(50.0, color='#666666', linestyle=':', linewidth=1.3, label='Mean Ref. (50%)', zorder=4)
+    axes[0].set_title('(a) Per-Target Under-Prediction Rate', fontsize=9.2, fontweight='bold', pad=4)
+    axes[0].set_xticks(x4)
+    axes[0].set_xticklabels(target_names, fontsize=9.0)
+    axes[0].set_ylabel('UPR (%)', fontsize=9.0)
+    axes[0].set_ylim(0, 95)
+    axes[0].set_yticks([0, 25, 50, 75])
+    axes[0].tick_params(axis='both', labelsize=9.0)
+    axes[0].grid(axis='x', visible=False)
+
+    # Bottom: Aggregate 4-Target Mean UPR
+    agg_labels = ['Mean Reg. (MSE)', r'Quantile ($\tau=0.95$)']
+    agg_vals = [row_mse['mean_upr'], row_qr['mean_upr']]
+    bars_agg = axes[1].bar(
+        [0, 1], agg_vals, width=0.46,
+        color=['#C85A17', '#1B8A6B'], edgecolor='black', linewidth=0.65, zorder=3
+    )
+    for bar in bars_agg:
+        h = bar.get_height()
+        axes[1].annotate(
+            f'{h:.2f}%',
+            (bar.get_x() + bar.get_width() / 2.0, h),
+            ha='center', va='bottom', fontsize=9.0,
+            xytext=(0, 3), textcoords='offset points'
+        )
+    axes[1].axhline(5.0, color='#D62728', linestyle='--', linewidth=1.3, zorder=4)
+    axes[1].set_title('(b) Aggregate 4-Target Mean UPR', fontsize=9.2, fontweight='bold', pad=4)
+    axes[1].set_xticks([0, 1])
+    axes[1].set_xticklabels(agg_labels, fontsize=9.0)
+    axes[1].set_xlim(-0.55, 1.55)
+    axes[1].set_ylabel('Avg. UPR (%)', fontsize=9.0)
     axes[1].set_ylim(0, 60)
-    for bar in bars:
-        height = bar.get_height()
-        axes[1].annotate(f'{height:.2f}%',
-                         (bar.get_x() + bar.get_width() / 2., height),
-                         ha='center', va='bottom', fontsize=11, fontweight='bold', xytext=(0, 4),
-                         textcoords='offset points')
-    axes[1].legend(loc='upper right')
+    axes[1].set_yticks([0, 20, 40, 60])
+    axes[1].tick_params(axis='both', labelsize=9.0)
+    axes[1].grid(axis='x', visible=False)
 
-    plt.suptitle('RQ3 Proof: Why Mean Regression (MSE) Fails in Production HPC Allocation', fontweight='bold', y=1.02)
-    plt.tight_layout()
+    handles, leg_labels = axes[0].get_legend_handles_labels()
+    leg_order = [2, 3, 0, 1] if 'Target' in leg_labels[0] else [0, 1, 2, 3]
+    handles = [handles[i] for i in leg_order]
+    leg_labels = [leg_labels[i] for i in leg_order]
+    fig.legend(
+        handles, leg_labels, loc='upper center', bbox_to_anchor=(0.54, 0.995),
+        ncol=2, frameon=True, facecolor='white', framealpha=0.95,
+        fontsize=9.0, handlelength=1.3, handletextpad=0.35, columnspacing=0.8,
+        borderpad=0.30
+    )
+
+    fig.subplots_adjust(left=0.15, right=0.98, top=0.84, bottom=0.08, hspace=0.43)
     fig.savefig(os.path.join(fig_dir, "fig3_rq3_mean_vs_quantile_disaster.png"))
     fig.savefig(os.path.join(fig_dir, "fig3_rq3_mean_vs_quantile_disaster.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 3: fig3_rq3_mean_vs_quantile_disaster (.png & .pdf)")
 
     # --------------------------------------------------------------------------
-    # FIG 4: RQ4 Triangular Feature Ablation
+    # FIG 4 (Paper Fig. 4): Feature Attribution Ablation — Single Column (3.50 in, 2x1)
     # --------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
-    
-    tri_models = df_overall[df_overall['Paradigm'].isin([
-        'Control_Scheduler_Only', 'Control_Early_Telemetry_Only', 'Baseline_Unclustered'
-    ]) & (df_overall['Algorithm'] == 'LightGBM')].copy()
+    fig, axes = plt.subplots(2, 1, figsize=(3.50, 4.15), sharex=True)
 
-    tri_labels = {
-        'Control_Scheduler_Only': 'Scheduler Static Only\n(15 Features)',
-        'Control_Early_Telemetry_Only': 'Early Telemetry 5m Only\n(22 Features)',
-        'Baseline_Unclustered': 'Full Hybrid Model\n(37 Features)'
-    }
-    tri_models['Feature_Set'] = tri_models['Paradigm'].map(tri_labels)
+    tri_order = ['Control_Scheduler_Only', 'Control_Early_Telemetry_Only', 'Baseline_Unclustered']
+    tri_labels = ['Scheduler\n(15 Feat.)', 'Telemetry\n(22 Feat.)', 'Full Hybrid\n(37 Feat.)']
+    tri_colors = ['#7570B3', '#E7298A', '#66A61E']
+    lgb_rows = df_overall[df_overall['Algorithm'] == 'LightGBM']
 
-    # Left: Pinball Loss
-    tri_models['Pinball_M'] = tri_models['mean_pinball_loss'] / 1e6
-    bars = axes[0].bar(tri_models['Feature_Set'], tri_models['Pinball_M'], color=['#7570B3', '#E7298A', '#66A61E'], edgecolor='black', width=0.55)
-    axes[0].set_title('Mean Pinball Loss (Lower is Better)', fontweight='bold')
-    axes[0].set_ylabel('Pinball Loss (× 10⁶)')
-    axes[0].set_ylim(0, tri_models['Pinball_M'].max() * 1.25)
-    for bar in bars:
-        height = bar.get_height()
-        axes[0].annotate(f'{height:.2f}M',
-                         (bar.get_x() + bar.get_width() / 2., height),
-                         ha='center', va='bottom', fontsize=10, fontweight='bold', xytext=(0, 3),
-                         textcoords='offset points')
+    pinball_vals = [
+        lgb_rows.loc[lgb_rows['Paradigm'] == p, 'mean_pinball_loss'].values[0] / 1e6
+        for p in tri_order
+    ]
+    vram_vals = [
+        lgb_rows.loc[lgb_rows['Paradigm'] == p, 'gpu_mem_upr'].values[0]
+        for p in tri_order
+    ]
 
-    # Right: VRAM UPR comparison (The critical telemetry finding)
-    bars2 = axes[1].bar(tri_models['Feature_Set'], tri_models['gpu_mem_upr'], color=['#7570B3', '#E7298A', '#66A61E'], edgecolor='black', width=0.55)
-    axes[1].axhline(5.0, color='red', linestyle='--', linewidth=1.5, label='Nominal Target (5.0%)')
-    axes[1].set_title('VRAM Under-Prediction Rate (GPU OOM Risk)', fontweight='bold')
-    axes[1].set_ylabel('VRAM UPR (%)')
-    axes[1].set_ylim(0, 25)
-    axes[1].legend(loc='upper right')
-    for bar in bars2:
-        height = bar.get_height()
-        axes[1].annotate(f'{height:.2f}%',
-                         (bar.get_x() + bar.get_width() / 2., height),
-                         ha='center', va='bottom', fontsize=10, fontweight='bold', xytext=(0, 3),
-                         textcoords='offset points')
+    x3 = np.arange(3)
+    bars_l = axes[0].bar(x3, pinball_vals, width=0.48, color=tri_colors, edgecolor='black', linewidth=0.65, zorder=3)
+    for bar in bars_l:
+        h = bar.get_height()
+        axes[0].annotate(
+            f'{h:.2f}M',
+            (bar.get_x() + bar.get_width() / 2.0, h),
+            ha='center', va='bottom', fontsize=9.0,
+            xytext=(0, 3), textcoords='offset points'
+        )
+    axes[0].set_title('(a) Mean Pinball Loss (Lower is Better)', fontsize=9.2, fontweight='bold', pad=4)
+    axes[0].set_ylabel(r'Pinball ($\times 10^6$)', fontsize=9.0)
+    axes[0].set_ylim(0, 2.20)
+    axes[0].set_yticks([0.0, 0.5, 1.0, 1.5, 2.0])
+    axes[0].tick_params(axis='both', labelsize=9.0)
+    axes[0].grid(axis='x', visible=False)
 
-    plt.suptitle('RQ4: Triangular Feature Attribution Ablation Study (LightGBM)', fontweight='bold', y=1.02)
-    plt.tight_layout()
+    bars_r = axes[1].bar(x3, vram_vals, width=0.48, color=tri_colors, edgecolor='black', linewidth=0.65, zorder=3)
+    for bar in bars_r:
+        h = bar.get_height()
+        axes[1].annotate(
+            f'{h:.2f}%',
+            (bar.get_x() + bar.get_width() / 2.0, h),
+            ha='center', va='bottom', fontsize=9.0,
+            xytext=(0, 3), textcoords='offset points'
+        )
+    axes[1].axhline(5.0, color='#D62728', linestyle='--', linewidth=1.3, label='Target (5.0%)', zorder=4)
+    axes[1].set_title('(b) VRAM UPR (GPU OOM Risk)', fontsize=9.2, fontweight='bold', pad=4)
+    axes[1].set_xticks(x3)
+    axes[1].set_xticklabels(tri_labels, fontsize=9.0)
+    axes[1].set_ylabel('VRAM UPR (%)', fontsize=9.0)
+    axes[1].set_ylim(0, 25.5)
+    axes[1].set_yticks([0, 5, 10, 15, 20, 25])
+    axes[1].tick_params(axis='both', labelsize=9.0)
+    axes[1].grid(axis='x', visible=False)
+    axes[1].legend(loc='upper right', frameon=True, facecolor='white', framealpha=0.95, fontsize=9.0)
+
+    fig.subplots_adjust(left=0.16, right=0.98, top=0.93, bottom=0.12, hspace=0.26)
     fig.savefig(os.path.join(fig_dir, "fig4_rq4_triangular_ablation.png"))
     fig.savefig(os.path.join(fig_dir, "fig4_rq4_triangular_ablation.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 4: fig4_rq4_triangular_ablation (.png & .pdf)")
 
     # --------------------------------------------------------------------------
-    # FIG 5: Cluster Breakdown Heatmap
+    # FIG 5 (Supplemental): Cluster Breakdown Heatmap — Double Column (7.16 in)
     # --------------------------------------------------------------------------
-    fig, ax = plt.subplots(figsize=(12, 6))
-    
-    # Pivot table of RSS UPR across paradigms and clusters
-    df_cl_sub = df_cluster[df_cluster['Paradigm'].isin(['Baseline_Unclustered', 'Paradigm_B_Conditioned', 'Paradigm_C_TwoTier'])].copy()
-    df_cl_sub['Model_Label'] = df_cl_sub['Algorithm'] + ' - ' + df_cl_sub['Paradigm'].str.replace('_', ' ')
-    
+    fig, ax = plt.subplots(figsize=(7.16, 4.00))
+    df_cl_sub = df_cluster[df_cluster['Paradigm'].isin(PARADIGM_ORDER)].copy()
+    df_cl_sub['Model_Label'] = df_cl_sub['Algorithm'] + ' - ' + df_cl_sub['Paradigm'].map(PARADIGM_SHORT)
+
     piv = df_cl_sub.pivot(index='Model_Label', columns='cluster_id', values='rss_kb_upr')
-    sns.heatmap(piv, annot=True, fmt='.1f', cmap='YlOrRd', ax=ax, cbar_kws={'label': 'RAM RSS UPR (%)'}, linewidths=0.5)
-    
-    ax.set_title('RQ2: Cluster-Level RAM RSS Under-Prediction Rate (UPR %) Breakdown', fontweight='bold', pad=15)
-    ax.set_xlabel('Cluster ID (k=0..9, K-Means Multi-View Spectral)')
-    ax.set_ylabel('Model & Paradigm Configuration')
-    
-    plt.tight_layout()
+    sns.heatmap(
+        piv, annot=True, fmt='.1f', cmap='YlOrRd', ax=ax,
+        annot_kws={'fontsize': 9.0},
+        cbar_kws={'label': 'RAM RSS UPR (%)'}, linewidths=0.5
+    )
+    ax.set_xlabel('Cluster ID (K-Means, k = 0..9)', fontsize=9.0)
+    ax.set_ylabel('Model & Paradigm', fontsize=9.0)
+    ax.tick_params(axis='both', labelsize=9.0)
+    cbar = ax.collections[0].colorbar
+    cbar.ax.tick_params(labelsize=9.0)
+    cbar.set_label('RAM RSS UPR (%)', fontsize=9.0)
+
+    fig.subplots_adjust(left=0.25, right=0.96, top=0.95, bottom=0.14)
     fig.savefig(os.path.join(fig_dir, "fig5_cluster_breakdown_heatmap.png"))
     fig.savefig(os.path.join(fig_dir, "fig5_cluster_breakdown_heatmap.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 5: fig5_cluster_breakdown_heatmap (.png & .pdf)")
 
     # --------------------------------------------------------------------------
-    # FIG 6: HPC Tradeoff Pareto Curve (OOM Risk vs Slack Ratio)
+    # FIG 6 (Paper Fig. 6): HPC Tradeoff Pareto Curve — Single Column (3.50 in)
     # --------------------------------------------------------------------------
-    fig, ax = plt.subplots(figsize=(10, 6))
-    
+    fig, ax = plt.subplots(figsize=(3.50, 3.85))
+
+    short_sim_names = {
+        'Slurm User Request (Static)': 'Slurm Request',
+        'LightGBM Baseline': 'LGB Baseline',
+        'LightGBM Paradigm B': 'LGB Paradigm B',
+        'LightGBM Paradigm C': 'LGB Paradigm C',
+        'XGBoost Paradigm C': 'XGB Paradigm C',
+        'CatBoost Paradigm B': 'CB Paradigm B',
+        'Mean Regression MSE': 'Mean Reg. (MSE)',
+        'Scheduler-Only (Ablation)': 'Scheduler-Only',
+        'Early-Telemetry-Only (Ablation)': 'Early Telemetry',
+    }
+
     models = df_sim['Model'].unique()
-    colors = sns.color_palette('tab10', len(models))
-    
-    for i, mod in enumerate(models):
+    curve_colors = sns.color_palette('tab10', len(models))
+    color_idx = 0
+
+    for mod in models:
         sub = df_sim[df_sim['Model'] == mod]
+        disp = short_sim_names.get(mod, mod)
         if 'Slurm' in mod:
-            ax.scatter(sub['slack_ratio_pct'], sub['oom_risk_pct'], color='red', s=160, marker='X', label=mod, zorder=5)
-            ax.annotate('Slurm User Request\n(85.3% Slack, 0.4% OOM)', (sub['slack_ratio_pct'].values[0] - 2, sub['oom_risk_pct'].values[0] + 1.2),
-                        ha='right', fontsize=9, fontweight='bold', color='darkred')
+            sx = float(sub['slack_ratio_pct'].values[0])
+            sy = float(sub['oom_risk_pct'].values[0])
+            ax.scatter(
+                [sx], [sy], color='#E60000', s=95, marker='X',
+                label=disp, zorder=6
+            )
+            ax.annotate(
+                f'Slurm Request\n({sx:.1f}% Slack,\n{sy:.1f}% OOM)',
+                xy=(sx, sy), xytext=(57.5, 48.0),
+                ha='center', va='center', fontsize=9.0,
+                color='#8B0000',
+                bbox=dict(boxstyle='round,pad=0.25', fc='white', ec='#8B0000', lw=0.85),
+                arrowprops=dict(
+                    arrowstyle='->', color='#8B0000', lw=1.1,
+                    connectionstyle='arc3,rad=-0.22', shrinkA=2, shrinkB=6
+                ),
+                zorder=7
+            )
         else:
-            ax.plot(sub['slack_ratio_pct'], sub['oom_risk_pct'], marker='o', label=mod, linewidth=1.8, markersize=5)
+            ax.plot(
+                sub['slack_ratio_pct'], sub['oom_risk_pct'],
+                marker='o', label=disp, color=curve_colors[color_idx],
+                linewidth=1.4, markersize=3.3, zorder=4
+            )
+            color_idx += 1
 
-    ax.axhline(5.0, color='grey', linestyle='--', alpha=0.7, label='5% Target Risk Line')
-    ax.set_title('HPC Operational Pareto Frontier: OOM Risk vs Memory Slack Ratio', fontweight='bold', pad=15)
-    ax.set_xlabel('Memory Slack Ratio (%) [Over-provisioning / Wastage]')
-    ax.set_ylabel('OOM Kill Risk (%) [True RSS > Allocated Memory]')
-    ax.set_ylim(-1, 60)
-    ax.set_xlim(15, 95)
-    ax.legend(title='Policy / Model', bbox_to_anchor=(1.04, 1), loc='upper left', frameon=True)
+    ax.axhline(5.0, color='#777777', linestyle='--', linewidth=1.2, label='5% Target OOM', zorder=3)
+    ax.set_xlabel('Memory Slack Ratio (%)', fontsize=9.0)
+    ax.set_ylabel('Host OOM Risk (%)', fontsize=9.0)
+    ax.set_ylim(-1, 64)
+    ax.set_xlim(17, 76)
+    ax.set_xticks([20, 30, 40, 50, 60, 70])
+    ax.set_yticks([0, 15, 30, 45, 60])
+    ax.tick_params(axis='both', labelsize=9.0)
+    ax.legend(
+        loc='upper center', bbox_to_anchor=(0.45, 1.50),
+        ncol=2, frameon=True, facecolor='white', framealpha=0.95,
+        fontsize=9.0, handlelength=1.2, handletextpad=0.35,
+        columnspacing=0.65, labelspacing=0.24, borderpad=0.30
+    )
 
-    plt.tight_layout()
+    fig.subplots_adjust(left=0.15, right=0.98, top=0.66, bottom=0.12)
     fig.savefig(os.path.join(fig_dir, "fig6_hpc_tradeoff_pareto_curve.png"))
     fig.savefig(os.path.join(fig_dir, "fig6_hpc_tradeoff_pareto_curve.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 6: fig6_hpc_tradeoff_pareto_curve (.png & .pdf)")
 
     # --------------------------------------------------------------------------
-    # FIG 7: Quantile Calibration Reliability
+    # FIG 7 (Supplemental): Quantile Calibration Reliability — Double Column (7.16 in)
     # --------------------------------------------------------------------------
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
-    
-    # Left: CPU Utilization Calibration
-    sub_cal_cpu = df_calib[df_calib['Target'] == 'p95_cpu_util']
-    for para in sub_cal_cpu['Paradigm'].unique():
-        data_p = sub_cal_cpu[sub_cal_cpu['Paradigm'] == para]
-        axes[0].plot(data_p['Decile'], data_p['Empirical_Coverage_Pct'], marker='s', label=para.replace('_', ' '), linewidth=1.8)
-    axes[0].axhline(95.0, color='red', linestyle='--', linewidth=1.5, label='Nominal τ = 95.0%')
-    axes[0].set_title('CPU Utilization: Quantile Coverage by Decile', fontweight='bold')
-    axes[0].set_xlabel('Predicted Value Decile (1 = Lowest, 10 = Highest)')
-    axes[0].set_ylabel('Empirical Coverage (%) [True ≤ Pred]')
-    axes[0].set_ylim(70, 102)
-    axes[0].legend(loc='lower right', fontsize=8.5)
+    fig, axes = plt.subplots(1, 2, figsize=(7.16, 3.15))
 
-    # Right: RAM RSS Calibration
-    sub_cal_rss = df_calib[df_calib['Target'] == 'p95_rss_kb']
-    for para in sub_cal_rss['Paradigm'].unique():
-        data_p = sub_cal_rss[sub_cal_rss['Paradigm'] == para]
-        axes[1].plot(data_p['Decile'], data_p['Empirical_Coverage_Pct'], marker='o', label=para.replace('_', ' '), linewidth=1.8)
-    axes[1].axhline(95.0, color='red', linestyle='--', linewidth=1.5, label='Nominal τ = 95.0%')
-    axes[1].set_title('RAM RSS Memory: Quantile Coverage by Decile', fontweight='bold')
-    axes[1].set_xlabel('Predicted Value Decile (1 = Lowest, 10 = Highest)')
-    axes[1].set_ylabel('Empirical Coverage (%) [True ≤ Pred]')
-    axes[1].set_ylim(40, 102)
-    axes[1].legend(loc='lower right', fontsize=8.5)
+    cal_label_map = {
+        'Baseline_Unclustered': 'LightGBM Baseline',
+        'Paradigm_B_Conditioned': 'Paradigm B',
+        'Paradigm_C_TwoTier': 'LightGBM Paradigm C',
+        'Control_Mean_Regression_MSE': 'Mean Reg. (MSE)',
+    }
 
-    plt.suptitle('Quantile Reliability & Calibration Curves across Predicted Deciles', fontweight='bold', y=1.02)
-    plt.tight_layout()
+    for ax, target_col, title, ymin, marker in [
+        (axes[0], 'p95_cpu_util', '(a) CPU Utilization Calibration', 70, 's'),
+        (axes[1], 'p95_rss_kb', '(b) RAM RSS Memory Calibration', 40, 'o'),
+    ]:
+        sub_cal = df_calib[df_calib['Target'] == target_col]
+        for (algo, para), grp in sub_cal.groupby(['Algorithm', 'Paradigm'], sort=False):
+            lbl = f'{algo} {PARADIGM_SHORT.get(para, cal_label_map.get(para, para))}'
+            ax.plot(grp['Decile'], grp['Empirical_Coverage_Pct'], marker=marker, markersize=4, label=lbl, linewidth=1.5)
+        ax.axhline(95.0, color='#D62728', linestyle='--', linewidth=1.3, label=r'Nominal $\tau = 95\%$')
+        ax.set_title(title, fontsize=9.2, fontweight='bold', pad=5)
+        ax.set_xlabel('Predicted Value Decile (1 = Low, 10 = High)', fontsize=9.0)
+        ax.set_ylabel('Empirical Coverage (%)', fontsize=9.0)
+        ax.set_ylim(ymin, 102)
+        ax.tick_params(axis='both', labelsize=9.0)
+
+    handles, leg_labels = axes[0].get_legend_handles_labels()
+    fig.legend(
+        handles, leg_labels, loc='upper center', bbox_to_anchor=(0.51, 0.99),
+        ncol=3, frameon=True, facecolor='white', framealpha=0.95,
+        fontsize=9.0, handlelength=1.3, columnspacing=0.9, borderpad=0.30
+    )
+
+    fig.subplots_adjust(left=0.085, right=0.99, top=0.76, bottom=0.16, wspace=0.22)
     fig.savefig(os.path.join(fig_dir, "fig7_quantile_calibration_reliability.png"))
     fig.savefig(os.path.join(fig_dir, "fig7_quantile_calibration_reliability.pdf"))
-    plt.close()
+    plt.close(fig)
     print("  -> Saved Fig 7: fig7_quantile_calibration_reliability (.png & .pdf)")
 
 
-def main(clusters_data=DEFAULT_CLUSTERS_DATA, pred_dir=DEFAULT_PRED_DIR, output_dir=DEFAULT_OUT_DIR):
+def main(clusters_data=DEFAULT_CLUSTERS_DATA, pred_dir=DEFAULT_PRED_DIR, output_dir=DEFAULT_OUT_DIR, figures_only=False):
     print("======================================================================")
     print("          STARTING STAGE 4: EVALUASI DAN ABLATION STUDY               ")
     print("======================================================================")
@@ -721,6 +836,25 @@ def main(clusters_data=DEFAULT_CLUSTERS_DATA, pred_dir=DEFAULT_PRED_DIR, output_
     os.makedirs(output_dir, exist_ok=True)
     fig_dir = os.path.join(output_dir, "figures")
     os.makedirs(fig_dir, exist_ok=True)
+
+    overall_csv = os.path.join(output_dir, "overall_performance_and_statistical_tests.csv")
+    boot_csv = os.path.join(output_dir, "bootstrap_confidence_intervals.csv")
+    seg_csv = os.path.join(output_dir, "workload_type_segmentation.csv")
+    cluster_csv = os.path.join(output_dir, "cluster_level_detailed_evaluation.csv")
+    sim_csv = os.path.join(output_dir, "hpc_operational_simulation.csv")
+    calib_csv = os.path.join(output_dir, "quantile_calibration_data.csv")
+
+    if figures_only:
+        print("[Figures-Only] Loading pre-computed evaluation CSV tables...")
+        df_overall = pd.read_csv(overall_csv)
+        df_boot = pd.read_csv(boot_csv)
+        df_seg = pd.read_csv(seg_csv)
+        df_cluster = pd.read_csv(cluster_csv)
+        df_sim = pd.read_csv(sim_csv)
+        df_calib = pd.read_csv(calib_csv)
+        generate_all_figures(df_overall, df_boot, df_seg, df_cluster, df_sim, df_calib, fig_dir)
+        print("\n[Figures-Only] All 7 figures regenerated successfully!")
+        return
 
     # 1. Load ground truth dataset and split
     df_train, df_val, df_test = load_and_split_data(clusters_data)
@@ -734,37 +868,31 @@ def main(clusters_data=DEFAULT_CLUSTERS_DATA, pred_dir=DEFAULT_PRED_DIR, output_
 
     # 4. Overall metrics, Wilcoxon tests, and HPC operational metrics
     df_overall, evaluated_dict = run_overall_and_statistical_evaluation(preds, df_test)
-    overall_csv = os.path.join(output_dir, "overall_performance_and_statistical_tests.csv")
     df_overall.to_csv(overall_csv, index=False)
     print(f"[Save] Saved overall performance & statistical tests: {overall_csv}")
 
     # 5. Bootstrap Confidence Intervals (N=1000)
     df_boot = run_bootstrap_ci_evaluation(preds, n_boot=1000)
-    boot_csv = os.path.join(output_dir, "bootstrap_confidence_intervals.csv")
     df_boot.to_csv(boot_csv, index=False)
     print(f"[Save] Saved bootstrap confidence intervals: {boot_csv}")
 
     # 6. Workload Type Segmentation (CPU vs GPU)
     df_seg = run_segmentation_evaluation(preds)
-    seg_csv = os.path.join(output_dir, "workload_type_segmentation.csv")
     df_seg.to_csv(seg_csv, index=False)
     print(f"[Save] Saved workload segmentation: {seg_csv}")
 
     # 7. Cluster-Level Breakdown
     df_cluster = run_cluster_level_evaluation(preds)
-    cluster_csv = os.path.join(output_dir, "cluster_level_detailed_evaluation.csv")
     df_cluster.to_csv(cluster_csv, index=False)
     print(f"[Save] Saved cluster-level evaluation: {cluster_csv}")
 
     # 8. HPC Operational Simulation (OOM vs Slack Pareto)
     df_sim = run_hpc_tradeoff_simulation(preds, df_test)
-    sim_csv = os.path.join(output_dir, "hpc_operational_simulation.csv")
     df_sim.to_csv(sim_csv, index=False)
     print(f"[Save] Saved HPC operational simulation: {sim_csv}")
 
     # 9. Quantile Calibration Data
     df_calib = run_quantile_calibration_data(preds)
-    calib_csv = os.path.join(output_dir, "quantile_calibration_data.csv")
     df_calib.to_csv(calib_csv, index=False)
     print(f"[Save] Saved quantile calibration data: {calib_csv}")
 
@@ -781,5 +909,6 @@ if __name__ == "__main__":
     parser.add_argument('--clusters-data', type=str, default=DEFAULT_CLUSTERS_DATA, help="Path to selected_best_clusters.csv")
     parser.add_argument('--pred-dir', type=str, default=DEFAULT_PRED_DIR, help="Directory containing Stage 3 pred_*.csv files")
     parser.add_argument('--output-dir', type=str, default=DEFAULT_OUT_DIR, help="Directory for evaluation tables and figures")
+    parser.add_argument('--figures-only', action='store_true', help="Regenerate figures directly from existing evaluation CSV tables")
     args = parser.parse_args()
-    main(clusters_data=args.clusters_data, pred_dir=args.pred_dir, output_dir=args.output_dir)
+    main(clusters_data=args.clusters_data, pred_dir=args.pred_dir, output_dir=args.output_dir, figures_only=args.figures_only)

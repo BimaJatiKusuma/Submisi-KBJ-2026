@@ -5,10 +5,10 @@ The results point to several considerations for integrating quantile predictors 
 \subsection{Algorithm and Architecture Interactions}
 
 No model family leads on every hardware target. Host RAM and GPU memory errors follow different tree split behaviors:
-\begin{enumerate}
-    \item \textbf{CatBoost with Paradigm~B:} Cluster-conditioned CatBoost reaches the lowest composite pinball loss ($1.330 \times 10^6$) and 13.81\% host RAM under-prediction. All categorical fields, including \texttt{selected\_cluster\_id}, were integer-encoded before fitting. Symmetric decision trees and split regularization apply uniform thresholds across tree levels and limit overfitting on narrow regimes without splitting sample counts.
-    \item \textbf{LightGBM with Paradigm~C:} Two-tier LightGBM holds GPU VRAM under-prediction to 5.56\%. Leaf-wise splits separate dense GPU groups once Tier-2 clusters are isolated. Routing clusters under 60 jobs to 100\% of requested limits avoids small-sample error on high-capacity GPU jobs.
-\end{enumerate}
+\begin{itemize}
+    \item \textit{CatBoost with Paradigm~B:} Cluster-conditioned CatBoost reaches the lowest composite pinball loss ($1.330 \times 10^6$) and 13.81\% host RAM under-prediction. All categorical fields, including \texttt{selected\_cluster\_id}, were integer-encoded before fitting. Symmetric decision trees and split regularization apply uniform thresholds across tree levels and limit overfitting on narrow regimes without splitting sample counts.
+    \item \textit{LightGBM with Paradigm~C:} Two-tier LightGBM holds GPU VRAM under-prediction to 5.56\%. Leaf-wise splits separate dense GPU groups once Tier-2 clusters are isolated. Routing clusters under 60 jobs to 100\% of requested limits avoids small-sample error on high-capacity GPU jobs.
+\end{itemize}
 
 \subsection{Why Early Telemetry Matters for GPUs}
 
@@ -21,7 +21,7 @@ Quantile limits replace user padding with measurable risk bounds. Administrators
 \subsection{Limitations}
 
 Two constraints limit deployment:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Observation Latency:} Hybrid models require five minutes of startup monitoring. Jobs finishing under 300 seconds must fall back to static predictions, so shorter windows such as 60 seconds warrant testing \cite{tang2022, acun2026}.
     \item \textit{Distribution Shift and Single-Cluster Scope:} All traces come from the 2021 MIT Supercloud TX-Gaia cluster. Shifts in job mix reduce raw RAM coverage below 95\% on later months, so multi-facility deployment needs drift updates \cite{nunes2025} and cluster-stratified conformal calibration \cite{choi2026}.
-\end{enumerate}
+\end{itemize}

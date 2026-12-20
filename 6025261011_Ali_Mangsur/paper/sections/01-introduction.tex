@@ -8,11 +8,7 @@ Unsupervised clustering groups jobs with similar submission profiles before regr
 
 \subsection{Research Questions}
 
-We answer one primary question and three sub-questions:
-
-\textbf{Primary Research Question:} How can a scheduling framework be designed to estimate 95th-percentile peak usage ($p95$) concurrently for CPU utilization, host memory, GPU compute utilization, and GPU memory at the individual job level in a heterogeneous HPC cluster using job grouping and multi-output quantile regression?
-
-\textbf{Sub-Questions:}
+We answer one primary question and three sub-questions. \textit{Primary Research Question:} How can a scheduling framework be designed to estimate 95th-percentile peak usage ($p95$) concurrently for CPU utilization, host memory, GPU compute utilization, and GPU memory at the individual job level in a heterogeneous HPC cluster using job grouping and multi-output quantile regression? To address this primary question, we investigate three sub-questions:
 \begin{enumerate}
     \item How can scheduler accounting records and hardware monitoring traces from the first five minutes of execution in the MIT Supercloud dataset be integrated and cleaned to construct a consistent training set?
     \item How does pre-runtime job grouping affect estimation accuracy and under-prediction safety compared with an ungrouped global model?
@@ -21,7 +17,6 @@ We answer one primary question and three sub-questions:
 
 Earlier studies predicted smaller subsets of metrics: Oztop et al. \cite{oztop2025} predicted runtime, peak memory, and CPU core counts, and Yildirim et al. \cite{yildirim2026} predicted runtime, CPU utilization, and GPU utilization. This study evaluates uncalibrated quantile estimation ($\tau = 0.95$) on all four compute and memory targets together with job grouping and early hardware telemetry.
 
-\pagebreak
 \subsection{Research Objectives}
 
 The objectives of this research are:

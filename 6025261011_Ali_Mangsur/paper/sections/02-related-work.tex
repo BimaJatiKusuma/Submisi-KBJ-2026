@@ -41,7 +41,7 @@ Yildirim et al. (2026) \cite{yildirim2026} & DOE HPC + AWS Cloud & Ensemble regr
 Gomez et al. (2026) \cite{gomez2026} & Heterogeneous platforms & Quantile regression NN ($\gamma=0.90$) & Pinball loss contention bounds & Evaluates pinball optimization at $\gamma=0.90$; no Slurm clustering or OOM replay. \\
 Choi \& Oh (2026) \cite{choi2026} & HPC backfill logs & Stratified Conformal Quantile Reg. & Calibrated job runtime intervals & Addresses coverage under group heterogeneity; motivates post-hoc CQR for memory. \\
 \midrule
-\textbf{This Work} & \textbf{MIT Supercloud (309,037 jobs)} & \textbf{Pre-runtime K-Means ($k=10$) + 5-min telemetry + 3 GBDT families ($\tau=0.95$)} & \textbf{Joint 4-target bounds (CPU, RAM, GPU Util, VRAM) + trace replay} & \textbf{Unified $\tau=0.95$ multi-output comparison across job grouping paradigms, early-telemetry ablation, and Slurm OOM--slack trade-off analysis.} \\
+\textbf{This Work} & \textbf{MIT Supercloud (309,037 jobs)} & \textbf{\boldmath Pre-runtime K-Means ($k=10$) + 5-min telemetry + 3 GBDT families ($\tau=0.95$)} & \textbf{Joint 4-target bounds (CPU, RAM, GPU Util, VRAM) + trace replay} & \textbf{\boldmath Unified $\tau=0.95$ multi-output comparison across job grouping paradigms, early-telemetry ablation, and Slurm OOM--slack trade-off analysis.} \\
 \bottomrule
 \end{tabular}
 \end{table*}

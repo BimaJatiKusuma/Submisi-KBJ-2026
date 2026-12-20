@@ -81,10 +81,10 @@ Source records come from the MIT Supercloud system, which pairs Slurm accounting
 
 \subsubsection{Selection Criteria}
 Two deterministic criteria filter the 395,914 released job records \cite{samsi2021}:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Minimum Duration:} Only jobs running for at least 300 seconds ($\ge 5$ minutes) are retained, ensuring every record spans the startup telemetry observation window.
     \item \textit{Normal Completion:} Only jobs terminating with exit state \texttt{COMPLETED} (\texttt{state == 3}) are included. Aborted, cancelled, timed-out, OOM-terminated, or node-failed jobs are excluded because terminated runs yield truncated resource trajectories.
-\end{enumerate}
+\end{itemize}
 
 \subsubsection{Combined Feature Dataset}
 Filtering retains 309,037 completed jobs: 77.21\% are CPU-only tasks (238,594 jobs) and 22.79\% are GPU-accelerated workloads (70,443 jobs), reflecting the mixed AI and scientific workload composition of TX-Gaia \cite{li2022ai}. Only 8 completed CPU runs have zero rows in the early 300-second window and are retained via training-median imputation in Stage~3. From each job trace, Stage~1 extracts static submission parameters, startup telemetry summaries over $t \le 300$\,s, and full-run 95th-percentile ground truth peaks, yielding 37 core predictive inputs and 4 targets within a 62-column intermediate master table.
@@ -96,11 +96,11 @@ To avoid target leakage during clustering, job grouping uses 18 static submissio
 
 \subsubsection{Clustering Algorithm Comparison}
 Three unsupervised clustering families are compared:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Partition-based:} K-Means with \texttt{k-means++} initialization for $k \in \{5, 8, 10, 15, 20\}$ across three random seeds (42, 123, 999).
     \item \textit{Connectivity-based:} Agglomerative Hierarchical Clustering using Ward linkage ($k \in \{5, 8, 10, 15, 20\}$) and Average linkage on deterministic 20,000-job subsamples.
     \item \textit{Density-based:} HDBSCAN across minimum cluster sizes (\texttt{min\_cluster\_size} $\in \{30, 50\}$) and minimum samples (\texttt{min\_samples} $\in \{5, 10, 20\}$) on 30,000-job subsamples.
-\end{enumerate}
+\end{itemize}
 
 \subsubsection{Cluster Selection and Routing Tiers}
 We evaluate cluster partitions using the Silhouette score, Davies--Bouldin index (DBI), Calinski--Harabasz (CH) index, size imbalance ratio, and seed stability \cite{enes2023, oztop2025}. On 25,000-job validation subsamples, K-Means with $k=10$ (seed 42) forms a balanced partition. Four clusters fall below 60 jobs (Clusters 3, 6, 7, and 8, each with under 50 runs) and correspond to large multi-node jobs or test queues. Local trees fit poorly on such small groups, so the routing rule assigns $308{,}944$ jobs (99.97\%) to six Tier-2 major clusters and sends the remaining $93$ Tier-1 jobs (0.03\%) to requested hardware limits.
@@ -118,11 +118,11 @@ The validation split serves as a mid-year reference partition; all quantile mode
 
 \subsubsection{Model Training Matrix}
 Three Gradient Boosted Decision Tree (GBDT) algorithms (LightGBM 4.7.0, XGBoost 3.2.0, and CatBoost 1.2.10) are evaluated using four independent single-target quantile estimators wrapped via \texttt{MultiOutputRegressor} across three grouping paradigms \cite{hou2022}:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Baseline (Unclustered):} A single global model trained on the 37 core inputs without cluster labels.
     \item \textit{Paradigm B (Cluster-Conditioned):} A global model that appends cluster identity (\texttt{selected\_cluster\_id}) as an integer predictor input (38 total features).
     \item \textit{Paradigm C (Two-Tier Hierarchical Hybrid):} Tier-2 clusters use separate per-cluster models, while Tier-1 jobs fall back to 100\% of requested hardware limits.
-\end{enumerate}
+\end{itemize}
 This setup produces nine quantile models and three LightGBM controls: a Mean Regression model trained with Mean Squared Error (MSE), a Scheduler-Only model with 15 static features, and an Early-Telemetry-Only model with 22 dynamic features.
 
 \subsubsection{Asymmetric Quantile Objective}

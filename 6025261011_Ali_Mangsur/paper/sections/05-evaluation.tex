@@ -6,7 +6,7 @@ We evaluate the framework on 309,037 completed jobs from the MIT Supercloud (TX-
 
 Pre-runtime clustering segments jobs before dispatch using only static scheduler parameters. Table~\ref{tab:clustering_metrics} summarizes internal validity indices for K-Means (evaluated on 25,000-job subsamples), Agglomerative Ward and Average linkage (20,000-job subsamples), and HDBSCAN (30,000-job subsamples).
 
-\begin{table}[!b]
+\begin{table}[!t]
 \caption{Clustering Metrics Across Three Algorithms ($N = 309{,}037$ Jobs).}
 \label{tab:clustering_metrics}
 \centering
@@ -17,7 +17,7 @@ Pre-runtime clustering segments jobs before dispatch using only static scheduler
 \midrule
 K-Means ($k=5$) & 0.4954 & 0.8040 & $4,937 : 1$ & Overly coarse partition \\
 K-Means ($k=8$) & 0.5326 & 0.5356 & $60,845 : 1$ & Moderate separation \\
-\textbf{K-Means ($k=10$)} & \textbf{0.5565} & \textbf{0.4193} & $\mathbf{60,202 : 1}$ & \textbf{Selected partition} \\
+\textbf{\boldmath K-Means ($k=10$)} & \textbf{0.5565} & \textbf{0.4193} & {\boldmath $60,202 : 1$} & \textbf{Selected partition} \\
 K-Means ($k=15$) & 0.6584 & 0.4795 & $44,978 : 1$ & Cluster fragmentation \\
 K-Means ($k=20$) & 0.7046 & 0.4608 & $44,148 : 1$ & Excessive micro-clusters \\
 \midrule
@@ -30,11 +30,11 @@ HDBSCAN ($mcs=50, ms=20$) & 0.9613 & 0.2195 & $58 : 1$ & 86 clusters (4.90\% noi
 \end{table}
 
 K-Means with $k=10$ reaches a Silhouette score of 0.5565 and a DBI of 0.4193 across all 309,037 jobs without noise exclusions. Each competing method fails on a structural constraint:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Agglomerative Average Chaining:} Average linkage reaches a 0.9466 Silhouette score, yet 14,985 of 20,000 sampled jobs merge into one cluster alongside small residual groups of 1 to 2 jobs.
     \item \textit{HDBSCAN Fragmentation:} With $mcs=50$ and $ms=20$, HDBSCAN forms 86 clusters and discards 4.90\% of jobs as noise. Those exclusions reduce sample density for per-cluster training.
     \item \textit{Agglomerative Ward Memory Limit:} Ward linkage attains a 0.3303 DBI, but its $\mathcal{O}(N^2)$ distance matrix cannot execute across 309,037 rows in standard workstation RAM.
-\end{enumerate}
+\end{itemize}
 
 The ten K-Means clusters align with physical machine queues. Clusters 0, 1, 2, and 4 hold CPU jobs and multi-partition runs, while Clusters 5 and 9 isolate GPU workloads on \texttt{gaia} and mixed CPU/GPU nodes \cite{li2022ai}. Clusters 3, 6, 7, and 8 each contain fewer than 50 jobs (93 jobs total, or 0.03\%) from multi-thousand-core runs and test queues. Paradigm~C trains per-cluster models on the six Tier-2 clusters (308,944 jobs, 99.97\%) and caps Tier-1 jobs at requested hardware limits.
 
@@ -42,7 +42,7 @@ The ten K-Means clusters align with physical machine queues. Clusters 0, 1, 2, a
 
 Model evaluation uses 61,808 test jobs held out after training and validation, including 14,135 GPU runs. Each model outputs $\tau = 0.95$ predictions for \texttt{p95\_cpu\_util}, \texttt{p95\_rss\_kb}, \texttt{p95\_gpu\_util}, and \texttt{p95\_gpu\_mem\_mib}. Table~\ref{tab:overall_perf} lists the results across all 12 configurations.
 
-\begin{table*}[!b]
+\begin{table*}[!t]
 \caption{Overall Model Performance, Wilcoxon Signed-Rank Significance Tests, and Operational Impact ($N = 61,808$ Test Jobs).}
 \label{tab:overall_perf}
 \centering
@@ -54,14 +54,14 @@ Model evaluation uses 61,808 test jobs held out after training and validation, i
 \midrule
 LightGBM & Baseline (Global Unclustered) & $1.732 \times 10^6$ & 76.87\% & 23.13\% & 27.98\% & 5.88\% & Ref (Baseline) & 49.20\% & 27.98\% \\
 LightGBM & Paradigm B (Conditioned) & $1.841 \times 10^6$ & 84.29\% & 15.71\% & 29.31\% & 7.52\% & $p = 0.8734$ (NS) & 46.48\% & 29.31\% \\
-LightGBM & \textbf{Paradigm C (Two-Tier Hybrid)} & $\mathbf{1.494 \times 10^6}$ & 71.99\% & 28.01\% & 29.64\% & $\mathbf{5.56\%}$ & $\mathbf{p < 0.001}$ (***) & 46.88\% & 29.64\% \\
+LightGBM & \textbf{Paradigm C (Two-Tier Hybrid)} & {\boldmath $1.494 \times 10^6$} & 71.99\% & 28.01\% & 29.64\% & {\boldmath $5.56\%$} & {\boldmath $p < 0.001$} \textbf{(***)} & 46.88\% & 29.64\% \\
 \midrule
 XGBoost & Baseline (Global Unclustered) & $1.576 \times 10^6$ & 81.12\% & 18.88\% & 27.70\% & 7.37\% & Ref (Baseline) & 49.74\% & 27.70\% \\
 XGBoost & Paradigm B (Conditioned) & $1.596 \times 10^6$ & 82.77\% & 17.23\% & 27.35\% & 7.07\% & $p < 0.001$ (***) & 50.08\% & 27.35\% \\
 XGBoost & Paradigm C (Two-Tier Hybrid) & $1.859 \times 10^6$ & 77.33\% & 22.67\% & 33.34\% & 9.32\% & $p < 0.001$ (***) & 44.97\% & 33.34\% \\
 \midrule
 CatBoost & Baseline (Global Unclustered) & $1.437 \times 10^6$ & 75.94\% & 24.06\% & 20.15\% & 20.23\% & Ref (Baseline) & 53.73\% & 20.15\% \\
-CatBoost & \textbf{Paradigm B (Conditioned)} & $\mathbf{1.330 \times 10^6}$ & 81.25\% & 18.75\% & $\mathbf{13.81\%}$ & 18.17\% & $\mathbf{p < 0.001}$ (***) & 55.86\% & $\mathbf{13.81\%}$ \\
+CatBoost & \textbf{Paradigm B (Conditioned)} & {\boldmath $1.330 \times 10^6$} & 81.25\% & 18.75\% & {\boldmath $13.81\%$} & 18.17\% & {\boldmath $p < 0.001$} \textbf{(***)} & 55.86\% & {\boldmath $13.81\%$} \\
 CatBoost & Paradigm C (Two-Tier Hybrid) & $1.799 \times 10^6$ & 63.96\% & 36.04\% & 40.00\% & 18.76\% & $p < 0.001$ (***) & 42.31\% & 40.00\% \\
 \midrule
 LightGBM & Control 1: Mean Regression (MSE) & $2.322 \times 10^6$ & 51.08\% & 48.92\% & 53.39\% & 25.59\% & $p < 0.001$ (***) & 23.24\% & 53.39\% \\
@@ -95,22 +95,22 @@ Two-sided Wilcoxon signed-rank tests across the 61,808 test jobs verify that dif
 
 \subsubsection{Impact of Job Grouping on Accuracy and Safety (Sub-Question 2)}
 Cluster grouping affects accuracy and safety differently across model families:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Paradigms B and C:} Adding cluster identity in CatBoost (Paradigm~B) lowers composite pinball loss by 7.4\% ($1.437 \times 10^6$ to $1.330 \times 10^6$) and lowers host RAM under-prediction by 31.5\% ($p < 0.001$). Per-cluster routing in LightGBM (Paradigm~C) holds GPU VRAM under-prediction at 5.56\%.
     \item \textit{Small-Cluster Overfitting:} Local models fit unstable splits on clusters under 60 jobs. Routing Tier-1 jobs to 100\% of requested limits avoids unstable GPU predictions on sparse groups, though XGBoost and CatBoost still lose RAM accuracy on smaller cluster subsets (33.34\% and 40.00\% RAM UPR).
-\end{enumerate}
+\end{itemize}
 
 \subsubsection{Contribution of Five-Minute Telemetry (Sub-Question 3)}
 Fig.~\ref{fig:triangular_ablation} compares three feature sets inside baseline LightGBM:
-\begin{enumerate}
+\begin{itemize}
     \item \textit{Scheduler-Only (15 static features):} Reaches 28.63\% RAM UPR and 8.52\% CPU UPR, with 20.39\% GPU VRAM UPR because Slurm scripts omit runtime deep learning buffer sizes \cite{li2022ai, acun2026}.
     \item \textit{Early-Telemetry-Only (22 dynamic features):} Uses startup GPU memory traces (\texttt{gmem\_max\_5m}, \texttt{gmem\_slope\_5m}) to reach 11.29\% VRAM UPR and 87.10\% Mean QCP.
     \item \textit{Full Hybrid (37 combined features):} Combining scheduler fields with startup telemetry lowers GPU VRAM UPR to 5.88\% in baseline LightGBM (71.2\% below static metadata) and 5.56\% in LightGBM Paradigm~C (72.7\% below static metadata) \cite{acun2026}.
-\end{enumerate}
+\end{itemize}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figures/fig4_rq4_triangular_ablation.pdf}
+\includegraphics[width=\columnwidth]{figures/fig4_rq4_triangular_ablation.pdf}
 \caption{Feature ablation comparing static metadata (15 inputs), 5-minute telemetry (22 inputs), and combined features (37 inputs) in LightGBM.}
 \label{fig:triangular_ablation}
 \end{figure}
@@ -120,7 +120,7 @@ Fig.~\ref{fig:mean_vs_quantile} contrasts symmetric Mean Squared Error (MSE) reg
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figures/fig3_rq3_mean_vs_quantile_disaster.pdf}
+\includegraphics[width=\columnwidth]{figures/fig3_rq3_mean_vs_quantile_disaster.pdf}
 \caption{Under-prediction rates of symmetric MSE point regression (\texttt{Control 1}) versus asymmetric $\tau = 0.95$ quantile regression.}
 \label{fig:mean_vs_quantile}
 \end{figure}
@@ -131,7 +131,7 @@ To evaluate Objective~4, predicted memory limits are tested via Slurm trace repl
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figures/fig6_hpc_tradeoff_pareto_curve.pdf}
+\includegraphics[width=\columnwidth]{figures/fig6_hpc_tradeoff_pareto_curve.pdf}
 \caption{Operational Slurm trace replay trade-off curve sweeping safety multiplier $\alpha \in [0.85, 1.40]$ between OOM risk and memory slack ratio.}
 \label{fig:pareto_curve}
 \end{figure}

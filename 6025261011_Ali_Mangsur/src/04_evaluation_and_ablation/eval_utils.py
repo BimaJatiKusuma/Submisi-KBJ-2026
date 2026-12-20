@@ -22,19 +22,24 @@ TARGET_LABELS = {
 
 
 def setup_plotting_theme():
-    """Configures publication-quality styling for matplotlib and seaborn."""
-    sns.set_theme(style="whitegrid", font="sans-serif")
+    """Configures IEEE 1:1 print-scale Times-serif styling for matplotlib and seaborn.
+    Targets 9.0 pt (exact 90% of 10 pt IEEEtran body text) for sleek readability.
+    """
+    sns.set_theme(style="whitegrid", font="serif")
     plt.rcParams.update({
-        'font.size': 11,
-        'axes.labelsize': 12,
-        'axes.titlesize': 13,
-        'xtick.labelsize': 10,
-        'ytick.labelsize': 10,
-        'legend.fontsize': 10,
-        'figure.titlesize': 14,
+        'font.family': 'serif',
+        'font.serif': ['Times New Roman', 'Liberation Serif', 'STIXGeneral', 'DejaVu Serif'],
+        'mathtext.fontset': 'stix',
+        'font.size': 9.0,
+        'axes.labelsize': 9.0,
+        'axes.titlesize': 9.2,
+        'xtick.labelsize': 9.0,
+        'ytick.labelsize': 9.0,
+        'legend.fontsize': 9.0,
+        'legend.title_fontsize': 9.0,
+        'figure.titlesize': 9.5,
         'figure.dpi': 300,
         'savefig.dpi': 300,
-        'savefig.bbox': 'tight',
         'pdf.fonttype': 42,
         'ps.fonttype': 42,
     })
