@@ -1,0 +1,260 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\arraystretch}{1.08}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\widowpenalty=10000
+\clubpenalty=10000
+
+\begin{document}
+
+\title{DecoupledChess: Eliminating Deadlocks for Valid Multi-Capacity Image Steganography}
+
+\author{\IEEEauthorblockN{Muhammad Saifullah Irfanuddin}
+\IEEEauthorblockA{\textit{Department of Informatics} \\
+\textit{Institut Teknologi Sepuluh Nopember}\\
+Surabaya, Indonesia \\
+6025261056@student.its.ac.id}
+}
+
+\maketitle
+
+\begin{abstract}
+Generative board-game steganography encodes secret payloads into synthesized chessboard configurations rather than modifying pixels of an existing photograph. Prior schemes such as ChessEnigma embed up to 40~bits per board using pawn coordinates with column and row piece-count parities, but under strict static chess rules, random-game initialization and heuristic piece relocation leave a king in check or exceed standard piece quotas. Furthermore, coupling both parity vectors to the same set of pieces creates an unresolvable deadlock whenever aggregate column and row parities disagree. We propose DecoupledChess, a color-decoupled two-dimensional constraint satisfaction solver engineered to guarantee static chess-rule validity and maximize deadlock-free embedding success across 24-bit, 32-bit, and 40-bit capacities. Constructing each board from an empty grid, white pieces govern 8-bit column parity while black pieces independently govern 8-bit row parity, eliminating the 40-bit deadlock while enforcing king safety and per-color piece quotas. Deterministic grid parsing replaces supervised image classification at the receiver, and the RC4-encrypted Huffman tree is carried in pixel least significant bits. Across 8,100 benchmark runs, DecoupledChess raises valid-board yield from 4.81\% to 99.89\% with 0\% rule violations, increases 40-bit validity from 0\% to 99.89\%, improves mean PSNR from 26.40~dB to 78.27~dB (SD 3.65~dB, SSIM 0.9989), and executes 3.66$\times$ faster than the baseline.
+\end{abstract}
+
+\begin{IEEEkeywords}
+chessboard steganography, color-decoupled parity, constraint satisfaction, coverless steganography, deterministic extraction.
+\end{IEEEkeywords}
+
+\section{Introduction}
+While encryption protects message confidentiality, transmitting ciphertext still reveals that private communication is occurring. Image steganography mitigates this exposure by hiding secret data inside ordinary visual carriers, from natural photographs to structured game diagrams~\cite{putra2024enigma, aslam2022lsb}. Spatial least significant bit (LSB) substitution offers simple implementation and high capacity, yet aggressive pixel edits degrade visual fidelity and leave statistical traces detectable by deep steganalysis~\cite{eid2022steganalysis, luo2022cvt}.
+
+Coverless steganography avoids distorting an existing photograph by synthesizing the carrier directly from the secret bitstream~\cite{zhou2025cfgs, li2025semantic, su2024stegastylegan}. Game boards serve as natural carriers because rendered positions circulate routinely on online chess platforms~\cite{cao2025chinese}. Putra and Ahmad~\cite{putra2024enigma} introduced ChessEnigma, which compresses plaintext via Huffman coding, encodes 24--40~bits per board through pawn coordinates and column/row parities, and hides the RC4-encrypted Huffman tree in pixel LSBs.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig1_overview.png}
+\caption{Four-stage DecoupledChess embedding pipeline.}
+\label{fig:overview}
+\end{figure*}
+
+Benchmarking ChessEnigma~\cite{putra2024enigma} across 2,700 trials under strict static chess validation exposed two structural bottlenecks. First, initializing from 20--30 random moves and shifting pieces heuristically leaves a king in check or violates standard piece quotas (e.g., extra rooks or same-color bishop pairs). Second, because every piece contributes simultaneously to its file and rank counts, any 40-bit block whose 8-bit column XOR sum disagrees with its 8-bit row XOR sum has no feasible coupled-parity layout, causing a timeout deadlock.
+
+To resolve both bottlenecks, we propose DecoupledChess with two primary objectives: guaranteeing strict static chess-rule validity and maximizing deadlock-free embedding success across 24-bit, 32-bit, and 40-bit capacities. Assigning 8-bit column parity exclusively to white pieces and 8-bit row parity exclusively to black pieces breaks the coupled parity invariant behind 40-bit deadlocks. Rather than mutating random games, the solver builds each board from an empty grid under strict king-safety, non-adjacent king, pawn-rank, and per-color quota rules, while deterministic grid parsing replaces neural piece classification during extraction. We benchmark DecoupledChess against ChessEnigma~\cite{putra2024enigma} and a coupled ablation solver (Sudoku-CSP 2D) over 8,100 runs and verify end-to-end operation in a Python desktop prototype.
+
+Section~II reviews related work, Section~III details DecoupledChess, Section~IV presents prototype and benchmark results, and Section~V concludes the paper.
+
+\section{Related Work}
+Aslam et al.~\cite{aslam2022lsb} reviewed spatial-domain LSB steganography and highlighted the trade-off among capacity, visual fidelity, and detectability. To improve security and capacity, Alanzy et al.~\cite{alanzy2023lsb} paired LSB substitution with hybrid encryption, while Albkosh et al.~\cite{albkosh2024enhanced} proposed an LSB-indicator scheme. Other spatial methods optimize embedding positions via quantum-walk particle swarm optimization~\cite{abdelatty2023medical} or ant colony optimization~\cite{jasim2024ant}. Ramadhan et al.~\cite{ramadhan2025huffman} combined Huffman compression with quadristego distribution across four covers to preserve high PSNR.
+
+Deep steganalysis networks surpass handcrafted features in detecting spatial edits~\cite{eid2022steganalysis}. Luo et al.~\cite{luo2022cvt} combined convolutional extractors with a vision transformer to capture local residuals and global dependencies, while Li et al.~\cite{li2025shufflebanet} introduced ShuffleBANet, integrating high-pass filters, ShuffleBottleneck blocks, and channel/coordinate attention for lightweight spatial and JPEG steganalysis. Because pixel modification remains vulnerable to such detectors, generative coverless carriers have gained traction.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig2_embedding.png}
+\caption{Step-by-step 40-bit board construction.}
+\label{fig:embedding}
+\end{figure*}
+
+Generative coverless schemes synthesize stego-images directly from secret bits. Zhou et al.~\cite{zhou2025cfgs} applied conditional normalizing flows with frequency-domain embedding for reversible exact recovery. Su et al.~\cite{su2024stegastylegan} proposed StegaStyleGAN to modulate StyleGAN inputs without distorting the underlying distribution across lossless and lossy channels, and Li et al.~\cite{li2025semantic} encoded payloads via semantically controlled text-to-image generation.
+
+Unlike GPU-heavy neural generators, board-game carriers exploit compact discrete rules. Cao et al.~\cite{cao2025chinese} trained an AlphaZero agent to embed bits into legal Chinese Chess (Xiangqi) move sequences without cover distortion. For Western chess, Putra and Ahmad~\cite{putra2024enigma} proposed ChessEnigma, mapping 24-bit pawn coordinates and 16-bit column/row parities onto board diagrams, hiding the RC4-encrypted Huffman tree in pixel LSBs, and decoding pieces via a trained classifier. However, its random-move initialization and heuristic parity edits do not enforce full piece quotas or resolve the coupled-parity deadlock in 40-bit mode.
+
+\section{Proposed Method}
+DecoupledChess enforces two core properties: strict static chess-rule validity and deadlock-free embedding success across 24-bit, 32-bit, and 40-bit capacities. As shown in Fig.~\ref{fig:overview}, the pipeline flows left-to-right across four dashed stages: \textit{Input} receives the plaintext message; \textit{Pre-processing} applies Huffman coding to produce a frequency tree and compressed bitstream; \textit{Embedding} splits into parallel branches---RC4 encrypts the Huffman tree while the DecoupledChess solver maps 24b Pawn, 8b White Col, and 8b Black Row segments onto valid boards; and \textit{Output} merges both branches via LSB Embedding to store the encrypted tree in the final stego-board stack.
+
+\subsection{Huffman Compression and RC4 Tree Protection}
+Plaintext character frequencies define a binary Huffman tree that compacts the payload before board mapping. For the 41-byte string \texttt{"meet me under the bridge at 10 pm tonight"}, Huffman coding yields 154~bits starting with \texttt{"1101101101100001..."}. In 40-bit mode, 6 zero-padding bits extend the stream to 160~bits across four boards ($4 \times 40$~bits). The 833-byte serialized tree is encrypted with a 32-character RC4 session key before LSB insertion.
+
+\subsection{Color-Decoupled Constraint Satisfaction Embedding}
+Let $W_{r,c} \in \{0,1\}$ and $B_{r,c} \in \{0,1\}$ indicate whether a white or black piece occupies rank $r \in \{1,\dots,8\}$ and file $c \in \{1,\dots,8\}$ ($a$--$h$), with $W_{r,c} + B_{r,c} \le 1$. Under coupled parity~\cite{putra2024enigma}, column parity $\mathbf{p}^{\text{col}}$ and row parity $\mathbf{p}^{\text{row}}$ count both colors together:
+\begin{align}
+p_c^{\text{col}} &= \left(\sum_{r=1}^{8} (W_{r,c} + B_{r,c})\right) \bmod 2, \nonumber \\
+p_r^{\text{row}} &= \left(\sum_{c=1}^{8} (W_{r,c} + B_{r,c})\right) \bmod 2.
+\end{align}
+Summing modulo 2 over all 64 squares forces both vectors to share one global parity bit:
+\begin{equation}
+\bigoplus_{c=1}^{8} p_c^{\text{col}} \equiv \left(\sum_{r=1}^{8}\sum_{c=1}^{8} (W_{r,c} + B_{r,c})\right) \bmod 2 \equiv \bigoplus_{r=1}^{8} p_r^{\text{row}}.
+\end{equation}
+Thus, whenever $\bigoplus_{c=1}^{8} p_c^{\text{col}} \neq \bigoplus_{r=1}^{8} p_r^{\text{row}}$, no coupled-parity board exists, causing a 50\% deadlock rate on uniformly random 16-bit parity pairs.
+
+DecoupledChess eliminates this invariant by assigning column parity solely to white pieces and row parity solely to black pieces:
+\begin{align}
+p_c^{\text{col}} &= \left(\sum_{r=1}^{8} W_{r,c}\right) \bmod 2, \nonumber \\
+p_r^{\text{row}} &= \left(\sum_{c=1}^{8} B_{r,c}\right) \bmod 2.
+\end{align}
+Because the two color sets are disjoint, a white filler updates $p_c^{\text{col}}$ without affecting any $p_r^{\text{row}}$, and a black filler updates $p_r^{\text{row}}$ without affecting any $p_c^{\text{col}}$. Fig.~\ref{fig:embedding} illustrates this three-stage empty-grid construction from left to right, where upward arrows under files $a$--$h$ mark column-encoded bits and leftward arrows beside ranks 1--8 mark row-encoded bits:
+
+
+\begin{enumerate}
+    \item \textit{Stage 1 --- First 24 Bits (Pawn and King Frame):} Using the 3-bit mapping of~\cite{putra2024enigma} (Table~\ref{tab:pawn_map}), eight 3-bit symbols populate files $a$--$h$ via the shared Pawn Mapping and key rank $K$. On Board~2 (bits 41--80: \texttt{10110001 00111011 01000100 10110111 11110011}, mapping \texttt{26538714}, $K=5$), pawns and mandated back-rank pieces are placed alongside safe white (\texttt{a1}) and black (\texttt{h8}) kings.
+    \item \textit{Stage 2 --- +8 Bits (White Column Parity):} The solver compares white piece counts modulo 2 per file $a$--$h$ against the target (\texttt{10110111}) and places one legal white filler on each mismatched file (e.g., knight \texttt{f2}, queen \texttt{h2}).
+    \item \textit{Stage 3 --- +8 Bits (Black Row Parity):} The solver checks black piece counts modulo 2 per rank 1--8 against the final 8~bits (\texttt{11110011}) and inserts legal black fillers on mismatched ranks (rooks \texttt{d6}, \texttt{f5}; knights \texttt{d2}, \texttt{e1}), yielding the \textit{Final Board} in Fig.~\ref{fig:embedding} with both parities satisfied.
+\end{enumerate}
+
+Putra and Ahmad~\cite{putra2024enigma} restrict white fillers to ranks 1--4 and black fillers to ranks 5--8. Under decoupled row parity, excluding black pieces from ranks 1--4 blocks $1 - 2^{-4} = 93.75\%$ of random lower-rank targets. DecoupledChess lifts this half-board restriction while enforcing four static legality rules (Table~\ref{tab:constraints}): (1) neither king is in check; (2) kings are non-adjacent; (3) per-color quotas obey standard limits ($\le 1$ queen, $\le 2$ rooks, $\le 2$ knights, $\le 2$ opposite-color bishops, $\le 8$ pawns on ranks 2--7); and (4) any violating candidate is rejected and re-solved with the 24-bit frame fixed.
+
+\begin{table}[!t]
+\caption{Pawn Position Mapping Rules}
+\label{tab:pawn_map}
+\centering
+\begin{tabularx}{\linewidth}{c X}
+\toprule
+\multicolumn{1}{c}{\textbf{3-Bit Symbol}} & \multicolumn{1}{c}{\textbf{Pawn Placement in File}} \\
+\midrule
+\texttt{000} & Absent (no pawn in file) \\
+\texttt{001}--\texttt{110} & Single pawn on rank 2 through rank 7, respectively \\
+\texttt{111} & Pawn on key rank $K$ paired with initial back-rank piece \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!t]
+\caption{Capacity Modes and Static Constraints}
+\label{tab:constraints}
+\centering
+\begin{tabularx}{\linewidth}{c l X}
+\toprule
+\multicolumn{1}{c}{\textbf{Mode}} & \multicolumn{1}{c}{\textbf{Bit Allocation}} & \multicolumn{1}{c}{\textbf{Enforced Static Constraints}} \\
+\midrule
+24-bit & 24b pawn frame & Safe non-adjacent kings; pawns on ranks 2--7 \\
+32-bit & 24b + 8b white col & 24-bit rules + white piece quotas \\
+40-bit & 32b + 8b black row & 32-bit rules + black quotas (decoupled) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig3_gui.png}
+\caption{DecoupledChess desktop prototype.}
+\label{fig:gui}
+\end{figure*}
+
+\subsection{LSB Tree Embedding and Deterministic Extraction}
+After rendering all valid boards as PNG files, the RC4-encrypted Huffman tree bytes are distributed evenly across pixel LSBs, keeping distortion imperceptible (SSIM 1.0000 on valid boards). Rather than cropping 64 patches for a supervised classifier as in~\cite{putra2024enigma}---where one misclassification corrupts the payload---DecoupledChess decodes deterministically in three steps without running the CSP solver: (1) extract pixel LSBs across the board stack and RC4-decrypt the Huffman tree; (2) parse each grid directly to recover the 24-bit pawn frame (using the shared Pawn Mapping and $K$), 8-bit white column parities ($p_c^{\text{col}}$), and 8-bit black row parities ($p_r^{\text{row}}$); and (3) trim padding bits and Huffman-decode the exact plaintext.
+
+
+\section{Implementation and Experimental Results}
+
+\subsection{Desktop Prototype and End-to-End Case Study}
+We built a Python desktop prototype supporting 24-bit, 32-bit, and 40-bit modes with configurable $K$. Fig.~\ref{fig:gui} shows the end-to-end workflow on Board~2 of the 41-byte payload (40-bit, $K=5$). In Fig.~\ref{fig:gui}(a), the left panel displays the plaintext input, capacity/key selectors, and encoding telemetry (154-bit Huffman stream, 833-byte RC4 tree, Pawn Mapping \texttt{26538714}, PSNR, SSIM, and runtime), while the right panel renders the board, FEN string, and static legality check. In Fig.~\ref{fig:gui}(b), the decoding panel verifies LSB/RC4 decryption, extracts all 154~bits, confirms FIDE-legal validity with a 100\% exact match in 0.005~s, and restores the plaintext. Table~\ref{tab:gui_case} summarizes these measured values.
+
+
+\begin{table}[!t]
+\caption{Desktop Case Study Results (40-Bit, $K=5$)}
+\label{tab:gui_case}
+\centering
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+\multicolumn{1}{c}{\textbf{Parameter}} & \multicolumn{1}{c}{\textbf{Measured Result}} \\
+\midrule
+Plaintext payload & \texttt{"meet me under the bridge at 10 pm tonight"} (41~B) \\
+Huffman bitstream & 154~bits (padded to 160~bits = 4 boards $\times$ 40~bits) \\
+RC4 tree \& mapping & 833~B encrypted tree; Pawn Mapping \texttt{26538714} (attempt \#1) \\
+Visual quality & PSNR = 75.9169~dB, SSIM = 1.0000 \\
+Timing \& accuracy & Embed = 0.221~s, Extract = 0.005~s (100\% match, 4/4 valid) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table*}[!t]
+\caption{Overall Benchmark Results (8,100 Runs, Mean $\pm$ SD)}
+\label{tab:overall}
+\centering
+\begin{tabularx}{\textwidth}{l *{6}{>{\centering\arraybackslash}X}}
+\toprule
+\multicolumn{1}{c}{\textbf{Method}} & \multicolumn{1}{c}{\textbf{Valid (\%)}} & \multicolumn{1}{c}{\textbf{Invalid (\%)}} & \multicolumn{1}{c}{\textbf{Fail (\%)}} & \multicolumn{1}{c}{\textbf{PSNR (dB)}} & \multicolumn{1}{c}{\textbf{SSIM}} & \multicolumn{1}{c}{\textbf{Embed Time (s)}} \\
+\midrule
+Baseline~\cite{putra2024enigma} & 4.81 & 28.78 & 66.41 & 26.40 $\pm$ 37.16 & 0.3359 $\pm$ 0.4724 & 2.909 $\pm$ 2.187 \\
+Sudoku-CSP 2D (Ablation) & 66.67 & 0.00 & 33.33 & 52.49 $\pm$ 37.19 & 0.6667 $\pm$ 0.4715 & \textbf{0.498 $\pm$ 0.581} \\
+\textbf{DecoupledChess (Proposed)} & \textbf{99.89} & \textbf{0.00} & \textbf{0.11} & \textbf{78.27 $\pm$ 3.65} & \textbf{0.9989 $\pm$ 0.0333} & 0.795 $\pm$ 0.688 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Benchmark Setup and Evaluation Criteria}
+To quantify validity, embedding success, and the impact of color decoupling, we conducted an 8,100-trial benchmark (2,700 trials per method) under identical static checks:
+\begin{itemize}
+    \item \textit{Baseline~\cite{putra2024enigma}:} Random-move initialization with heuristic piece relocation and coupled parity.
+    \item \textit{Sudoku-CSP 2D (Ablation):} Empty-grid 2D CSP solver enforcing all static rules with coupled parity.
+    \item \textit{DecoupledChess (Proposed):} Empty-grid 2D CSP solver with color-decoupled white column and black row parities.
+\end{itemize}
+Each solver was evaluated across six key ranks ($K \in \{2,\dots,7\}$), three capacities (24, 32, and 40~bits/board), five payload sizes (42--1,020 Huffman bits), and 30 random trials per setting ($6 \times 3 \times 5 \times 30 = 2{,}700$ runs/method), reporting mean $\pm$ SD ($\mu \pm \sigma$) to expose failure-induced dispersion. Visual fidelity between each clean and LSB-embedded board is measured via PSNR:
+\begin{equation}
+\text{PSNR} = 10 \log_{10}\!\left(\frac{255^2}{\text{MSE}}\right),
+\end{equation}
+alongside SSIM, extraction accuracy, and embedding time. Every trial is classified into one of three mutually exclusive outcome states:
+\begin{itemize}
+    \item \textit{Valid:} Every generated board recovers the payload with 100\% bit-for-bit accuracy \emph{and} satisfies all four static legality rules in Table~\ref{tab:constraints}.
+    \item \textit{Invalid:} The generated boards decode the payload accurately, \emph{but} at least one board violates a static legality rule (e.g., king in check, adjacent kings, or exceeded piece quotas).
+    \item \textit{Fail:} The solver exhausts its retry/timeout budget without finding a parity-satisfying board (e.g., 40-bit coupled-parity deadlock) and outputs no image; failed trials score 0~dB PSNR and 0 SSIM to reflect end-to-end reliability.
+\end{itemize}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig4_benchmark.png}
+\caption{Benchmark performance comparison.}
+\label{fig:benchmark}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig5_variations.png}
+\caption{Four valid 40-bit board variations.}
+\label{fig:variations}
+\end{figure*}
+
+\subsection{Quantitative Comparison and Ablation Analysis}
+Tables~\ref{tab:overall} and~\ref{tab:capacity} report overall (mean $\pm$ SD) and per-capacity results, plotted in Fig.~\ref{fig:benchmark}. Fig.~\ref{fig:benchmark}(a) compares valid rates across 24-bit, 32-bit, 40-bit, and overall runs (0\% vs. 99.9\% at 40-bit), while Fig.~\ref{fig:benchmark}(b) pairs mean PSNR (left axis) with embedding time (right axis), showing DecoupledChess reaches 78.27~dB while running 3.66$\times$ faster than Baseline~\cite{putra2024enigma}:
+
+\begin{enumerate}
+    \item \textit{Baseline Failure Rate:} Under strict static checks and fixed time budgets, Baseline~\cite{putra2024enigma} yielded only 4.81\% valid runs (130/2,700). Another 777 runs (28.78\%) decoded bit-for-bit yet violated static rules---predominantly king in check (327 cases) or quota violations (185 same-color bishop pairs, 90 rooks $>2$, 59 bishops $>2$, 57 knights $>2$, 53 queens $>1$, 5 pawns $>8$). The remaining 1,793 runs (66.41\%) hit timeouts or deadlocks, leaving 40-bit validity at 0\% and PSNR variance wide ($26.40 \pm 37.16$~dB).
+    \item \textit{Coupled Ablation (Sudoku-CSP 2D):} The coupled CSP eliminated illegal boards (0\% invalid) and achieved 100\% validity at 24-bit and 32-bit (900/900 each). At 40-bit, all 900 runs failed (0/900) because any block with $\bigoplus_c p_c^{\text{col}} \neq \bigoplus_r p_r^{\text{row}}$ triggers the coupled parity deadlock, yielding $52.49 \pm 37.19$~dB mean PSNR.
+    \item \textit{Color-Decoupled Gains (DecoupledChess):} DecoupledChess reached 99.89\% validity (2,697/2,700) with 0\% violations: 100\% (24-bit), 99.78\% (32-bit), and 99.89\% (40-bit), with three timeouts (0.11\%) on the 1,020-bit payload. Mean PSNR reached $78.27 \pm 3.65$~dB ($78.36 \pm 2.55$~dB valid; SSIM $0.9989 \pm 0.0333$, valid $1.0000$), while embedding time dropped from $2.909 \pm 2.187$~s to $0.795 \pm 0.688$~s (3.66$\times$ faster).
+\end{enumerate}
+
+\begin{table}[!t]
+\caption{Valid Rate (\%) and Mean PSNR (dB) by Capacity}
+\label{tab:capacity}
+\centering
+\begin{tabularx}{\linewidth}{l *{4}{>{\centering\arraybackslash}X}}
+\toprule
+\multicolumn{1}{c}{\textbf{Method}} & \multicolumn{1}{c}{\textbf{24-Bit}} & \multicolumn{1}{c}{\textbf{32-Bit}} & \multicolumn{1}{c}{\textbf{40-Bit}} & \multicolumn{1}{c}{\textbf{Acc. (\%)}} \\
+\midrule
+Baseline~\cite{putra2024enigma} & 8.11 (64.13) & 6.33 (15.08) & 0.00 (0.00) & 33.59 \\
+Sudoku-CSP 2D & 100.0 (79.26) & 100.0 (78.22) & 0.00 (0.00) & 66.67 \\
+\textbf{DecoupledChess} & \textbf{100.0 (79.26)} & \textbf{99.78 (78.04)} & \textbf{99.89 (77.51)} & \textbf{99.89} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{One-to-Many Valid Board Variations}
+Building on~\cite{putra2024enigma}, DecoupledChess uses randomized legal placement to generate distinct valid boards for the same 40-bit payload. This intentional non-determinism prevents repeated identical payloads from yielding identical boards that leak correlation, while extraction remains 100\% deterministic. Fig.~\ref{fig:variations} shows four valid boards (a)--(d) for Board~2's 40-bit segment: red outlines mark the fixed 24-bit frame, blue outlines mark baseline fillers and kings, and green outlines highlight legal variations---relocating fillers along the same file or rank, shifting kings to safe squares, or adding opposite-color bishop pairs preserving parity.
+
+\section{Conclusion}
+DecoupledChess eliminates the two principal failure modes of prior chessboard steganography: 40-bit parity deadlocks and static legality violations. Assigning 8-bit column parity exclusively to white pieces and 8-bit row parity exclusively to black pieces breaks the coupled parity invariant, while empty-grid CSP construction enforces king safety, non-adjacent kings, pawn-rank bounds, and per-color piece quotas without heuristic retries. Replacing supervised image classification with deterministic grid parsing further removes decoding errors and achieves 100\% exact payload recovery across valid boards. Across 8,100 benchmark runs spanning 24-bit, 32-bit, and 40-bit capacities, DecoupledChess attained 99.89\% valid boards (versus 4.81\% for Baseline~\cite{putra2024enigma} and 0\% at 40-bit for both coupled solvers), $78.27 \pm 3.65$~dB mean PSNR ($78.36 \pm 2.55$~dB on valid runs), $0.9989 \pm 0.0333$ SSIM, and 3.66$\times$ faster embedding.
+
+Two practical boundaries define the current scope. First, because the RC4-encrypted Huffman tree resides in pixel LSBs, reliable extraction requires lossless image transfer (such as PNG file sharing) rather than lossy social-media recompression. Second, validation enforces static FIDE placement legality rather than full move-sequence reachability from the standard opening position. Future work will integrate mid-game positional heuristics to enhance visual naturalness, add optional fixed-seed reproducibility in the desktop GUI for controlled auditing without weakening default one-to-many randomization, and evaluate error-resilient metadata carriers against lossy channels and deep steganalysis.
+
+\section*{Acknowledgment}
+In accordance with IEEE guidelines, the author discloses the use of Google Gemini during manuscript preparation solely for English language editing across Sections~I--V, LaTeX formatting assistance, and auxiliary figure-rendering scripts. All research design, solver implementation, experimental evaluations, benchmark analyses, and scientific claims were independently developed and verified by the author, who assumes full responsibility for the work.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
