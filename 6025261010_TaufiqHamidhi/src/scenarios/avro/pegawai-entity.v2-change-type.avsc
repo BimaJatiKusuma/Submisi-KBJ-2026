@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "Pegawai",
+  "namespace": "kbj.sdm",
+  "fields": [
+    {"name": "id", "type": "long"},
+    {"name": "event_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "nip", "type": "string"},
+    {"name": "nama", "type": "string"},
+    {"name": "unit_kerja", "type": "string"},
+    {"name": "gaji_pokok", "type": "string"},
+    {"name": "tanggal_masuk", "type": "string"},
+    {"name": "created_at", "type": "string"},
+    {"name": "updated_at", "type": "string"}
+  ]
+}

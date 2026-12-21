@@ -1,0 +1,65 @@
+% Testbed architecture (Fig. "fig:arch"). Included from main-ieee.tex; needs the TikZ libraries and
+% colours defined in its preamble.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    comp/.style={draw=boxline, rounded corners=3pt, line width=0.6pt, minimum height=1.3cm,
+                 align=center, fill=white, inner sep=3pt, text width=2.75cm},
+    oracle/.style={draw=accent, fill=accentfill, rounded corners=3pt, line width=0.9pt, align=center,
+                   minimum height=0.9cm},
+    badge/.style={draw=accent, fill=accentfill, rounded corners=5pt, font=\scriptsize\bfseries,
+                  inner sep=2.5pt},
+    flow/.style={-{Stealth[length=5pt]}, draw=boxline, line width=0.7pt},
+    registry/.style={draw=boxline, dashed, line width=0.6pt},
+    read/.style={draw=accent, densely dotted, line width=0.8pt},
+    metric/.style={draw=boxline, densely dotted, line width=0.7pt},
+    lbl/.style={text=ink2, font=\scriptsize}
+  ]
+  % main path
+  \node[comp, text width=2.3cm] (lg) at (0,0) {\textbf{Load generator}\\{\color{ink2}10 req/s,\\unique event ID}};
+  \node[comp] (prod) at (4.1,0) {\textbf{Laravel producer}\\{\color{ink2}3 replicas in kind\\DTO / entity\\sync produce, acks=1}};
+  \node[comp] (kafka) at (8.5,0) {\textbf{Kafka, 3 brokers}\\{\color{ink2}3 partitions, RF 3\\header \texttt{x-schema-version}}};
+  \node[comp] (cons) at (12.9,0) {\textbf{Laravel consumer}\\{\color{ink2}3 replicas in kind\\error policy: skip / retry}};
+
+  % registry above Kafka
+  \node[comp, minimum height=1.0cm, text width=3.3cm] (sr) at (8.5,2.2) {\textbf{Schema registry}\\{\color{ink2}Avro, BACKWARD / FULL}};
+
+  % databases and monitoring below
+  \node[comp, minimum height=1.0cm] (src) at (4.1,-2.5) {\textbf{Source DB}\\{\color{ink2}PostgreSQL, \texttt{pegawai}}};
+  \node[comp, minimum height=1.0cm, text width=2.2cm] (mon) at (8.95,-2.5) {\textbf{Prometheus}\\{\color{ink2}Kafka exporter, consumer lag}};
+  \node[comp, minimum height=1.0cm] (sink) at (12.9,-2.5) {\textbf{Sink DB}\\{\color{ink2}PostgreSQL, \texttt{pegawai\_replika}}};
+
+  % oracle at the bottom, spanning source DB to sink DB
+  \path (src.west |- 0,-4.5) coordinate (ol) (sink.east |- 0,-4.5) coordinate (or);
+  \node[oracle, minimum width=11.8cm] (orc) at ($(ol)!0.5!(or)$)
+    {\textbf{Three-way oracle}\quad{\color{ink2}per event ID: source DB (S) vs topic contents (T) vs sink DB (D)}};
+
+  % data flow
+  \draw[flow] (lg) -- node[lbl, above] {POST} (prod);
+  \draw[flow] (prod) -- node[lbl, above] {2. produce} (kafka);
+  \draw[flow] (kafka) -- node[lbl, above] {3. consume} (cons);
+  \draw[flow] (prod) -- node[lbl, right] {1. insert + commit} (src);
+  \draw[flow] (cons) -- node[lbl, right] {4. insert} (sink);
+
+  % registry: producer registers and serializes, consumer resolves the writer schema
+  \draw[registry] (prod.north) |- (sr.west);
+  \draw[registry] (cons.north) |- (sr.east);
+  \draw[metric] (kafka.south -| mon.north) -- (mon.north);
+
+  % oracle reads
+  \draw[read] (src.south) -- (src.south |- orc.north);
+  \draw[read] (sink.south) -- (sink.south |- orc.north);
+  \draw[read] ([xshift=8pt]kafka.south west) -- node[lbl, fill=white, inner sep=1pt, pos=0.45] {topic}
+    ([xshift=8pt]kafka.south west |- orc.north);
+
+  % injection points
+  \node[badge, anchor=south east] at ([xshift=-2pt]prod.north west) {V1b};
+  \node[badge, anchor=south west] at ([xshift=2pt]cons.north east) {V1b};
+  \node[badge, anchor=east] at ([xshift=-3pt]src.west) {V1a};
+  \node[badge, anchor=west] at ([xshift=3pt]sink.east) {V1c};
+
+  % legend
+  \node[lbl, anchor=north west, align=left, text width=15.6cm] at ([yshift=-0.2cm]lg.west |- orc.south)
+    {V1a, V1b, V1c: schema-change injection points; V1b deploys a v2 producer and a v2 consumer in the order set by V4.
+     Grey dashed: schema registration and lookup (Avro only). Grey dotted: lag metrics. Blue dotted: oracle reads.
+     Producer and consumer run in a single-node kind cluster; Kafka, the registry, both databases and Prometheus run in Docker on the same host.};
+\end{tikzpicture}

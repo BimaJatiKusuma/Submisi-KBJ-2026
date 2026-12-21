@@ -1,0 +1,128 @@
+# Cell catalogue (CLAUDE.md section 7). `changes` defines the 12 schema changes (plus "none" for
+# baseline checks); `grid` expands them into the 86 experiment cells (harness/run.py all_cells).
+
+# State restored by the reset phase of every run.
+baseline:
+  contract: v1                       # image tag producer:<contract>, consumer:<contract>
+  producer_env:
+    PAYLOAD: dto
+    SERDE: json
+    SOURCE_COLUMN_MAP: ""
+    AVRO_REGISTER: auto              # ci only in the pre-deploy registration cells below
+  consumer_env:
+    PAYLOAD: dto
+    SERDE: json
+    ERROR_POLICY: skip
+
+# Per change:
+#   steps           injection steps in order; t_inject = start of the first step.
+#   contract        (V1b) v2 image tag; steps are generated from the cell's deploy order (V4):
+#                   rollout of one side, wait durations_s.deploy_gap, rollout of the other side.
+#   source_columns  oracle: where each v1 field lives in db-source after the change
+#                   (null = column dropped, the request body is used instead).
+#   sink_columns    oracle: where each v1 field lives in db-sink after the change
+#                   (null = column dropped, the field is not compared).
+changes:
+  # No injection: step 6 checks that every variant gives a clean oracle. Not part of the 86 cells.
+  none:
+    group: baseline
+    description: no change
+    steps: []
+
+  # --- V1a: db-source. Order (user decision 2026-11-06): migrate db-source, then roll out the
+  # producer write-path change right away.
+  a-rename:
+    group: V1a
+    description: ALTER TABLE pegawai RENAME COLUMN unit_kerja TO unit
+    steps:
+      - {action: sql, db: source, file: scenarios/migrations/a-rename.sql}
+      - {action: producer_env, env: {SOURCE_COLUMN_MAP: "unit_kerja=unit"}}
+    source_columns: {unit_kerja: unit}
+  a-drop:
+    group: V1a
+    description: ALTER TABLE pegawai DROP COLUMN unit_kerja
+    steps:
+      - {action: sql, db: source, file: scenarios/migrations/a-drop.sql}
+      - {action: producer_env, env: {SOURCE_COLUMN_MAP: "unit_kerja="}}
+    source_columns: {unit_kerja: null}
+  a-type:
+    group: V1a
+    description: gaji_pokok bigint -> numeric(15,2) (PDO returns a string); no producer change
+    steps:
+      - {action: sql, db: source, file: scenarios/migrations/a-type.sql}
+
+  # --- V1b: producer code (contract v2). The consumer is rolled out to the same contract.
+  b-rename-field:
+    group: V1b
+    description: field nama -> nama_lengkap
+    contract: v2-rename-field
+  b-drop-field:
+    group: V1b
+    description: field unit_kerja removed
+    contract: v2-drop-field
+  b-add-required:
+    group: V1b
+    description: new required field email (Avro without default), sent by the load generator
+    contract: v2-add-required
+  b-change-type:
+    group: V1b
+    description: gaji_pokok long -> string
+    contract: v2-change-type
+  b-change-meaning:
+    group: V1b
+    description: gaji_pokok sent in sen (x 100), same name and type
+    contract: v2-change-meaning
+
+  # --- V1c: db-sink.
+  c-rename:
+    group: V1c
+    description: ALTER TABLE pegawai_replika RENAME COLUMN nama TO nama_lengkap
+    steps:
+      - {action: sql, db: sink, file: scenarios/migrations/c-rename.sql}
+    sink_columns: {nama: nama_lengkap}
+  c-drop-written:
+    group: V1c
+    description: ALTER TABLE pegawai_replika DROP COLUMN unit_kerja
+    steps:
+      - {action: sql, db: sink, file: scenarios/migrations/c-drop-written.sql}
+    sink_columns: {unit_kerja: null}
+  c-add-notnull:
+    group: V1c
+    description: ADD COLUMN email varchar(100) NOT NULL (existing rows filled with '')
+    steps:
+      - {action: sql, db: sink, file: scenarios/migrations/c-add-notnull.sql}
+  c-change-type:
+    group: V1c
+    description: nip varchar(18) -> varchar(10) (existing rows truncated)
+    steps:
+      - {action: sql, db: sink, file: scenarios/migrations/c-change-type.sql}
+
+# Cell id = <change>.<payload>.<serde>[.<order>][.<error_policy>]
+# V1a 3x2x3 = 18, V1b 5x2x3x2 = 60, V1c 4x2 = 8 (CLAUDE.md section 7).
+# V1c runs with dto/json only: CLAUDE.md counts 4 changes x 2 error policies.
+grid:
+  - {group: V1a, payload: [dto, entity], serde: [json, avro-backward, avro-full]}
+  - {group: V1b, payload: [dto, entity], serde: [json, avro-backward, avro-full],
+     order: [producer-first, consumer-first]}
+  - {group: V1c, payload: [dto], serde: [json], error_policy: [skip, retry]}
+
+# Extra cells outside the grid (not part of the 86).
+cells:
+  - {id: none.dto.json, change: none, payload: dto, serde: json}
+  - {id: none.entity.json, change: none, payload: entity, serde: json}
+  - {id: none.dto.avro-backward, change: none, payload: dto, serde: avro-backward}
+  - {id: none.entity.avro-backward, change: none, payload: entity, serde: avro-backward}
+  - {id: none.dto.avro-full, change: none, payload: dto, serde: avro-full}
+  - {id: none.entity.avro-full, change: none, payload: entity, serde: avro-full}
+  - {id: none.dto.json.retry, change: none, payload: dto, serde: json, error_policy: retry}
+
+  # Pre-deploy registration arm (DECISIONS.md 2026-11-22): producer AVRO_REGISTER=ci; the harness registers
+  # v1 at reset, and before the producer rollout checks the v2 schema against the latest version and
+  # registers it, or blocks the producer rollout. The check gates only the producer deployment.
+  - {id: a-rename.dto.avro-backward.ci, change: a-rename, payload: dto, serde: avro-backward, register: ci}
+  - {id: b-drop-field.dto.avro-backward.consumer-first.ci, change: b-drop-field, payload: dto,
+     serde: avro-backward, order: consumer-first, register: ci}
+  - {id: b-rename-field.dto.avro-backward.producer-first.ci, change: b-rename-field, payload: dto,
+     serde: avro-backward, order: producer-first, register: ci}
+  - {id: b-rename-field.dto.avro-backward.consumer-first.ci, change: b-rename-field, payload: dto,
+     serde: avro-backward, order: consumer-first, register: ci}
