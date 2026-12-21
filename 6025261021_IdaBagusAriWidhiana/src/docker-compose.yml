@@ -1,0 +1,131 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kbj-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kbj_user
+      POSTGRES_PASSWORD: kbj_password
+      POSTGRES_DB: sister_db
+    ports:
+      - "5436:5432"
+    volumes:
+      - ./dataset/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./dataset/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - kbj_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kbj_user -d sister_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kbj-net
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1024M
+        reservations:
+          cpus: '1.0'
+          memory: 512M
+
+  rest:
+    build:
+      context: ./projects/rest
+      dockerfile: Dockerfile
+    container_name: kbj-rest
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: kbj_user
+      DB_PASSWORD: kbj_password
+      DB_NAME: sister_db
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    networks:
+      - kbj-net
+
+  graphql:
+    build:
+      context: ./projects/graphql
+      dockerfile: Dockerfile
+    container_name: kbj-graphql
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: kbj_user
+      DB_PASSWORD: kbj_password
+      DB_NAME: sister_db
+      PORT: 8081
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    networks:
+      - kbj-net
+
+  grpc:
+    build:
+      context: ./projects/grpc
+      dockerfile: Dockerfile
+    container_name: kbj-grpc
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: kbj_user
+      DB_PASSWORD: kbj_password
+      DB_NAME: sister_db
+      PORT: 50051
+    ports:
+      - "50051:50051"
+      - "50052:50052"
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    networks:
+      - kbj-net
+
+volumes:
+  kbj_pgdata:
+
+networks:
+  kbj-net:
+    driver: bridge

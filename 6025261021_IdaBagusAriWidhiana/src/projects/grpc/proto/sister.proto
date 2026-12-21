@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package sister;
+
+service LecturerService {
+  rpc GetLecturersFlat (GetLecturersRequest) returns (LecturerFlatListResponse);
+  rpc GetLecturerByIdFlat (GetLecturerByIdRequest) returns (LecturerFlat);
+
+  rpc GetLecturersNested (GetLecturersRequest) returns (LecturerNestedListResponse);
+  rpc GetLecturerByIdNested (GetLecturerByIdRequest) returns (LecturerNested);
+}
+
+message GetLecturersRequest {
+  int32 limit = 1;
+  int32 offset = 2;
+}
+
+message GetLecturerByIdRequest {
+  string id = 1;
+}
+
+message FormalEducation {
+  string id = 1;
+  string jenjang_pendidikan = 2;
+  string gelar_akademik = 3;
+  string bidang_studi = 4;
+  string nama_perguruan_tinggi = 5;
+  int32 tahun_lulus = 6;
+}
+
+message LecturerFlat {
+  string id = 1;
+  string id_sdm = 2;
+  string nama_sdm = 3;
+  string nidn = 4;
+  string nip = 5;
+  string nama_status_aktif = 6;
+  string nama_status_pegawai = 7;
+  string jenis_sdm = 8;
+}
+
+message LecturerNested {
+  string id = 1;
+  string id_sdm = 2;
+  string nama_sdm = 3;
+  string nidn = 4;
+  string nip = 5;
+  string nama_status_aktif = 6;
+  string nama_status_pegawai = 7;
+  string jenis_sdm = 8;
+  repeated FormalEducation pendidikan_formal = 9;
+}
+
+message LecturerFlatListResponse {
+  repeated LecturerFlat data = 1;
+  int32 total = 2;
+}
+
+message LecturerNestedListResponse {
+  repeated LecturerNested data = 1;
+  int32 total = 2;
+}
