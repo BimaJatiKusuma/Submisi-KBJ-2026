@@ -34,11 +34,16 @@
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
+% ---------- references in the same font size as the body text ----------
+% IEEEtran sets the reference list in \footnotesize; use the body size instead.
+\usepackage{etoolbox}
+\patchcmd{\thebibliography}{\footnotesize}{\normalsize}{}{\PackageWarning{article}{reference font patch failed}}
+
 \begin{document}
 
 \title{Schema Drift Across Independently Deployed Producers and Consumers: An Experimental Characterization of Failure Propagation in Kafka-Based Integration}
 
-\author{\IEEEauthorblockN{Taufiq Hamidhi, M. Rizqi R, Tohari Ahmad}
+\author{\IEEEauthorblockN{Taufiq Hamidhi}
 \IEEEauthorblockA{Master Program in Informatics, Faculty of Intelligent Electrical and Informatics Technology\\
 Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia\\
 taufiq\_hamidhi@its.ac.id}}
@@ -586,9 +591,6 @@ Future work will evaluate mitigations, including pre-deploy schema checks, seria
 % ==================== REFERENCES ====================
 
 % ==================== REFERENCES ====================
-% Lets the last two lines of the final reference fit on the last page instead of a new one.
-\IEEEtriggercmd{\enlargethispage{2\baselineskip}}
-\IEEEtriggeratref{22}
 \bibliographystyle{IEEEtran}
 \bibliography{article}
 

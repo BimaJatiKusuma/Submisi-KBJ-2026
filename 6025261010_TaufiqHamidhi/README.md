@@ -2,7 +2,7 @@
 
 - **Full name:** Taufiq Hamidhi
 - **NRP:** 6025261010
-- **Authors of the paper:** Taufiq Hamidhi, M. Rizqi R, Tohari Ahmad (Institut Teknologi Sepuluh Nopember)
+- **Author of the paper:** Taufiq Hamidhi (Institut Teknologi Sepuluh Nopember)
 
 ## Abstract
 
