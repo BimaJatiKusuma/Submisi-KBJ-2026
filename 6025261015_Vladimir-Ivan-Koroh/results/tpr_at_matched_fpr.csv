@@ -1,0 +1,5 @@
+kelompok,alarm palsu pada normal,skor model,jarak,keraguan model,gabungan (max peringkat)
+1) novel (tidak ada di train),5%,38.64,67.6,34.13,72.16
+1) novel (tidak ada di train),10%,48.8,73.17,49.28,78.4
+2) langka di train (<100 baris),5%,18.55,41.77,21.0,41.77
+2) langka di train (<100 baris),10%,26.39,52.83,28.58,52.07
