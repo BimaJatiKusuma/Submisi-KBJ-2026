@@ -1,0 +1,47 @@
+\section{Related Work}
+
+Prior work on HPC resource prediction covers three topics: early telemetry analysis, job grouping, and quantile estimation \cite{hou2022}. Table~\ref{tab:literature} lists recent studies beside the proposed method.
+
+\subsection{Workload Characterization and Early Telemetry Modeling}
+Researchers often use public traces from the MIT Supercloud \cite{samsi2021} and Fugaku F-DATA \cite{antici2025fdata} clusters to study hardware usage. On the MIT Supercloud TX-Gaia system, Li et al. \cite{li2022ai} found low GPU compute usage and low power draw across shared queues under static user requests. Tang et al. \cite{tang2022} later built a classification benchmark around short GPU telemetry windows captured after job launch.
+
+Later studies predicted continuous job metrics from submission data or early runtime logs. Antici et al. \cite{antici2026power} built an online method from Slurm submission fields to predict minimum, average, and maximum node power on Fugaku and Marconi100. Acun et al. \cite{acun2026} used early NVIDIA DCGM telemetry on NERSC Perlmutter to forecast short-term GPU power. Yildirim et al. \cite{yildirim2026} predicted runtime, CPU usage, and GPU compute usage from submission attributes on cloud and HPC systems. These methods output point values for power, runtime, or compute load, so they do not bound host RAM and GPU memory together.
+
+\subsection{Unsupervised Job Grouping in Heterogeneous Clusters}
+Shared HPC queues mix short interactive jobs with multi-node simulations, which reduces the accuracy of one global regressor \cite{hou2022}. Several studies handle this mix with clustering. Enes et al. \cite{enes2023} extracted features from multivariate HPC time series and compared partitions with Silhouette, Davies--Bouldin, and Calinski--Harabasz scores. Their pipeline groups finished execution logs after a run ends, so it cannot run before job dispatch. Chen \cite{chen2023} combined job clustering with a transformer model to predict job runtime.
+
+Oztop et al. \cite{oztop2025} moved closer to Slurm scheduling by clustering static submission fields before runtime and training separate regressors per group for runtime, peak memory, and CPU core counts. Their models predict point values. Our study applies pre-runtime K-Means clustering together with 5-minute startup telemetry to predict 95th-percentile bounds ($\tau = 0.95$) across four hardware targets on a time-ordered test split.
+
+\subsection{Memory Safety, Asymmetric Quantiles, and Drift Calibration}
+Users often request too much or too little memory. Zacarias et al. \cite{zacarias2023} showed that defensive Slurm requests leave 25\% to 76\% of allocated RAM idle on disaggregated clusters. Under-allocation causes OOM failures. Newaz and Mollah \cite{newaz2023} predicted host memory consumption from Slurm logs. Mean-centered predictions still fall short on jobs with memory spikes.
+
+Quantile regression counters under-allocation through asymmetric pinball loss. Gomez et al. \cite{gomez2026} tested quantile regression neural networks at $\gamma = 0.90$ to estimate worst-case execution bounds under resource contention and showed an advantage over symmetric errors. Over longer periods, workload distributions shift. Nunes et al. \cite{nunes2025} measured concept drift in HPC simulation runtimes with a two-step model, and Choi and Oh \cite{choi2026} proposed Stratified Conformalized Quantile Regression (S-CQR) to keep backfill runtime intervals calibrated across job groups. Here we test uncalibrated $\tau = 0.95$ gradient-boosted trees on four targets at once and measure idle slack against OOM risk via trace replay \cite{brewer2025}. Drift calibration \cite{nunes2025, choi2026} remains for future work.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of Recent HPC Resource Prediction Studies (2022--2026)}
+\label{tab:literature}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}*{4}{>{\raggedright\arraybackslash}p{2.7cm}}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+\textbf{Study} & \textbf{System / Dataset} & \textbf{Methodology} & \textbf{Targets \& Objective} & \textbf{Distinction / Research Gap Addressed} \\
+\midrule
+Li et al. (2022) \cite{li2022ai} & MIT Supercloud (TX-Gaia) & Workload characterization & GPU utilization \& power profiles & Empirical study of GPU underutilization; no predictive scheduler bounds. \\
+Tang et al. (2022) \cite{tang2022} & MIT Supercloud (GPUs) & Time-series classification (60~s window) & Workload family classification & Identifies early GPU kernel signatures; no multi-resource peak bounds. \\
+Newaz \& Mollah (2023) \cite{newaz2023} & Slurm HPC clusters & Feature engineering + ML regressors & Single-target host memory peak & Point memory estimates without quantile risk or GPU targets. \\
+Zacarias et al. (2023) \cite{zacarias2023} & Disaggregated HPC & Dynamic memory provisioning & Host RAM waste (25\%--76\%) \& OOM & Quantifies cost of conservative Slurm RAM requests; no GPU/CPU co-bounds. \\
+Enes et al. (2023) \cite{enes2023} & Production HPC traces & Post-runtime multivariate clustering & Workload taxonomy (Sil, DBI, CH) & Retrospective time-series clustering; not integrated into online prediction. \\
+Chen (2023) \cite{chen2023} & HPC cluster logs & Cluster grouping + PC-Transformer & Job runtime estimation & Cluster-aware runtime modeling; omits peak memory and GPU targets. \\
+Oztop et al. (2026) \cite{oztop2025} & Production Slurm logs & Pre-runtime job grouping + per-cluster ML & Execution time, peak memory, CPU cores & Pre-runtime grouping for point targets; omits $\tau=0.95$ quantiles \& GPU VRAM. \\
+Antici et al. (2026) \cite{antici2026power} & Fugaku (F-DATA \cite{antici2025fdata}), PM100 & Submission-time online ML & Min, avg, and max job power & Pre-execution power bounds; does not estimate RAM or GPU VRAM. \\
+Acun et al. (2026) \cite{acun2026} & NERSC Perlmutter & Early runtime DCGM telemetry ML & Dynamic GPU power forecasting & Confirms utility of runtime GPU metrics; focuses on power rather than memory. \\
+Yildirim et al. (2026) \cite{yildirim2026} & DOE HPC + AWS Cloud & Ensemble regression models & Runtime, CPU, GPU utilization & Cross-platform point forecasts; omits host RAM/VRAM \& Slurm replay. \\
+Gomez et al. (2026) \cite{gomez2026} & Heterogeneous platforms & Quantile regression NN ($\gamma=0.90$) & Pinball loss contention bounds & Evaluates pinball optimization at $\gamma=0.90$; no Slurm clustering or OOM replay. \\
+Choi \& Oh (2026) \cite{choi2026} & HPC backfill logs & Stratified Conformal Quantile Reg. & Calibrated job runtime intervals & Addresses coverage under group heterogeneity; motivates post-hoc CQR for memory. \\
+\midrule
+\textbf{This Work} & \textbf{MIT Supercloud (309,037 jobs)} & \textbf{\boldmath Pre-runtime K-Means ($k=10$) + 5-min telemetry + 3 GBDT families ($\tau=0.95$)} & \textbf{Joint 4-target bounds (CPU, RAM, GPU Util, VRAM) + trace replay} & \textbf{\boldmath Unified $\tau=0.95$ multi-output comparison across job grouping paradigms, early-telemetry ablation, and Slurm OOM--slack trade-off analysis.} \\
+\bottomrule
+\end{tabular}
+\end{table*}

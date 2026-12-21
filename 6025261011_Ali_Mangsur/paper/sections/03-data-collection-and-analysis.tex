@@ -1,0 +1,67 @@
+\section{Data Collection and Analysis}
+
+\subsection{MIT Supercloud Dataset}
+This study uses MIT Supercloud dataset \cite{samsi2021, li2022ai}, combining scheduler accounting records (\texttt{slurm-log.csv}) with per-job hardware time series across host compute nodes and GPU accelerators. The released Slurm log contains 395,914 heterogeneous jobs with a minimum recorded runtime of 300~seconds (5~minutes). Auditing the terminal Slurm exit code across all 395,914 records yields the following distribution:
+\begin{itemize}
+    \item \texttt{COMPLETED} (\texttt{state == 3}): 309,037 jobs (78.06\%);
+    \item \texttt{CANCELLED} (\texttt{state == 4}): 53,980 jobs (13.63\%);
+    \item \texttt{FAILED} (\texttt{state == 5}): 21,349 jobs (5.39\%);
+    \item \texttt{TIMEOUT} (\texttt{state == 6}): 7,089 jobs (1.79\%);
+    \item \texttt{OUT\_OF\_MEMORY} (\texttt{state == 11}): 4,414 jobs (1.11\%);
+    \item \texttt{NODE\_FAIL} (\texttt{state == 7}): 44 jobs (0.01\%);
+    \item \texttt{SPECIAL\_EXIT} (\texttt{state == 1024}): 1 job ($<0.01\%$).
+\end{itemize}
+
+Following the rule \texttt{(runtime >= 300) \& (state == 3)}, all 309,037 \texttt{COMPLETED} jobs enter the modeling dataset (238,594 CPU-only jobs, 77.21\%; 70,443 GPU-accelerated jobs, 22.79\%). No sensor-completeness cutoff threshold is applied; only 8 completed jobs have zero early CPU telemetry rows (\texttt{n\_rows\_early\_cpu == 0}) and are imputed from training-set medians in Stage~3, while 0 GPU jobs lack early GPU telemetry rows.
+
+Excluding the 4,414 \texttt{OUT\_OF\_MEMORY} and 7,089 \texttt{TIMEOUT} jobs introduces survivorship bias, because observed peak targets reflect only completed runs that stayed within node memory limits. Compute nodes on TX-Gaia also apply soft memory limits instead of immediate process termination. Across the 309,037 \texttt{COMPLETED} jobs, 21,755 runs (7.04\% overall, and 6,197 runs or 10.03\% in the test split) finished normally even though their 95th-percentile resident set size (\texttt{p95\_rss\_kb}) exceeded their Slurm \texttt{mem\_req\_tres} request.
+
+\subsection{Subsystem Telemetry Cadence and Target Semantics}
+Raw hardware monitoring in MIT Supercloud is recorded at two distinct sampling intervals \cite{samsi2021, tang2022}:
+\begin{itemize}
+    \item \textit{Host CPU and Memory (10~s Series):} Per-job containers record Step~\texttt{"batch"} snapshots every 10~seconds (up to 30 observations within the \mbox{$t \le 300$~s} initial window), logging \texttt{ElapsedTime}, cumulative \texttt{CPUUtilization}, resident set size (\texttt{RSS}), virtual memory size (\texttt{VMSize}), memory \texttt{Pages}, \texttt{ReadMB}, and \texttt{WriteMB}. Separate user/system CPU splits, hardware cache counters, swap counters, network sockets, and IOPS metrics are absent from the released schema.
+    \item \textit{GPU Accelerators (100~ms / 10~Hz \texttt{nvidia-smi} Logs):} Per-job GPU CSV files record device compute utilization (\texttt{utilization\_gpu\_pct}), framebuffer memory (\texttt{memory\_used\_MiB}), and board power draw (\texttt{power\_draw\_W}) at 100~ms intervals (approximately 3,000 samples per GPU over the first 300~s). Non-numeric daemon strings such as \texttt{" [Unknown Error]"} are coerced to missing values prior to aggregation.
+\end{itemize}
+
+From the full execution trace of each job, Stage~1 computes four 95th-percentile peak target variables (\texttt{p95\_cpu\_util}, \texttt{p95\_rss\_kb}, \texttt{p95\_gpu\_util}, and \texttt{p95\_gpu\_mem\_mib}), while summarizing startup predictors strictly over \mbox{$0 \le t \le 300$~s}. In Slurm accounting logs, cumulative \texttt{CPUUtilization} sums utilization across all allocated logical cores (100\% per active core). Across the 309,037 completed jobs, \texttt{p95\_cpu\_util} has a median of 399.9\% and a 95th percentile of 3,995.8\%, whereas \texttt{p95\_rss\_kb} ranges from a median of $2.540 \times 10^6$~KB (2,540,188.6~KB) to $7.126 \times 10^7$~KB (71,262,970.5~KB) at the 95th percentile, spanning nearly five orders of magnitude.
+
+\subsection{Unified 37-Feature and 4-Target Schema}
+Merging static \texttt{slurm-log.csv} attributes with early-window CPU and GPU statistics yields a 62-column master table. Stage~2 derives 18 static submission inputs from this table (6 log-transformed numerical attributes and 12 one-hot dummies for \texttt{partition}, \texttt{constraints}, and \texttt{job\_type}), and Stage~3 constructs 37 core regression predictors (38 when conditioned on cluster ID). Table~\ref{tab:features} lists every feature group and target variable.
+
+\begin{table}[t]
+\centering
+\caption{Complete 37-Feature Input and 4-Target Specification Across Pipeline Stages}
+\label{tab:features}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.25cm}>{\raggedright\arraybackslash}p{3.25cm}@{}}
+\toprule
+\textbf{Group (Count)} & \textbf{Exact Columns} & \textbf{Stage Role \& Transform} \\
+\midrule
+Static Numerical (12) &
+\texttt{nodes\_alloc}, \texttt{cpus\_req}, \texttt{mem\_req\_tres}, \texttt{gpu\_count\_req}, \texttt{cpu\_per\_node}, \texttt{mem\_per\_cpu}, \texttt{timelimit}, \texttt{submit\_hour}, \texttt{submit\_day\_of\_week}, \texttt{is\_array\_job}, \texttt{is\_multi\_node}, \texttt{is\_gpu\_job} &
+All 12 used in Stage~3 (\texttt{Control 2} and hybrid models). First 6 (\texttt{nodes\_alloc}--\texttt{mem\_per\_cpu}) $\log(1+x)$ transformed and standardized in Stage~2 K-Means. \\
+\midrule
+Static Categorical (3) &
+\texttt{partition}, \texttt{constraints}, \texttt{job\_type} &
+One-hot (\texttt{drop\_first=True}, 12 dummies) in Stage~2 clustering (18 total inputs); integer label-mapped in Stage~3. \\
+\midrule
+Cluster Conditioning (+1) &
+\texttt{selected\_cluster\_id} &
+Added only in Stage~3 Paradigm~B (+1 integer category, yielding 38 inputs); excluded in Baseline and Paradigm~C. \\
+\midrule
+Early Host Telemetry 0--300~s (11) &
+\texttt{cpu\_mean\_5m}, \texttt{cpu\_std\_5m}, \texttt{cpu\_max\_5m}, \texttt{cpu\_slope\_5m}, \texttt{mem\_mean\_5m}, \texttt{mem\_std\_5m}, \texttt{mem\_max\_5m}, \texttt{mem\_slope\_5m}, \texttt{read\_sum\_5m}, \texttt{write\_sum\_5m}, \texttt{n\_rows\_early\_cpu} &
+Aggregated from 10~s \texttt{batch} series using mean, std, max, degree-1 OLS linear slope, and cumulative I/O sum; used in Baseline, B, C, and \texttt{Control 3}. \\
+\midrule
+Early GPU Telemetry 0--300~s (11) &
+\texttt{gpu\_mean\_5m}, \texttt{gpu\_std\_5m}, \texttt{gpu\_max\_5m}, \texttt{gpu\_slope\_5m}, \texttt{gmem\_mean\_5m}, \texttt{gmem\_std\_5m}, \texttt{gmem\_max\_5m}, \texttt{gmem\_slope\_5m}, \texttt{power\_mean\_5m}, \texttt{power\_max\_5m}, \texttt{n\_rows\_early\_gpu} &
+Aggregated from 100~ms \texttt{nvidia-smi} chunks (250k rows/chunk); imputed to 0 for CPU-only jobs via training medians and zero mask. \\
+\midrule
+Multi-Output Targets (4) &
+\texttt{p95\_cpu\_util} (\%), \texttt{p95\_rss\_kb} (KB), \texttt{p95\_gpu\_util} (\%), \texttt{p95\_gpu\_mem\_mib} (MiB) &
+Full-run 95th-percentile peaks; GPU targets filled to 0.0 for CPU-only rows in training and evaluated on active GPU test jobs ($N = 14{,}135$). \\
+\bottomrule
+\end{tabular}
+\end{table}
