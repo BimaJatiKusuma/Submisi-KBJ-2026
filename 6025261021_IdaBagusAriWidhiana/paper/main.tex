@@ -37,16 +37,6 @@
 \textit{Institut Teknologi Sepuluh Nopember}\\
 Surabaya, Indonesia \\
 6025261021@student.its.ac.id}
-\and
-\IEEEauthorblockN{M.~Rifqi~R.}
-\IEEEauthorblockA{\textit{Department of Informatics} \\
-\textit{Institut Teknologi Sepuluh Nopember}\\
-Surabaya, Indonesia}
-\and
-\IEEEauthorblockN{Tohari Ahmad}
-\IEEEauthorblockA{\textit{Department of Informatics} \\
-\textit{Institut Teknologi Sepuluh Nopember}\\
-Surabaya, Indonesia}
 }
 
 \maketitle
@@ -107,10 +97,9 @@ To ensure empirical validity and reproducibility, the benchmark follows a struct
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.84\textwidth]{method-flow-4.png}
+\includegraphics[width=\textwidth]{method-flow-4.png}
 \caption{End-to-end experimental benchmarking workflow: from system and service setup and relational dataset modeling to deterministic network emulation, automated load execution, and statistical evaluation.}
 \label{fig:method_flow}
-\vspace{-8pt}
 \end{figure*}
 
 \subsection{System Architecture, Protocol Implementations, and Host Environment}
@@ -185,42 +174,39 @@ As illustrated in Table~\ref{tab:overall_summary} and Fig.~\ref{fig:latency}, gR
 
 Under the \textit{Baseline} profile, gRPC recorded the lowest latency, with a mean of $122.36\text{ ms}$ (vs. $457.48\text{ ms}$ for REST and $1,945.41\text{ ms}$ for GraphQL). In the Flat 100-request test, gRPC reached its lowest mean latency at $71.39\text{ ms}$. Under the \textit{Poor} profile, gRPC maintained lower response times ($3,926.13\text{ ms}$ mean), whereas REST latency increased to $8,449.04\text{ ms}$ on average and reached $16,461.95\text{ ms}$ in the Nested 500-request scenario.
 
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_latency}
+\includegraphics[width=\textwidth]{fig_latency}
 \caption{Response Time (Latency) comparison across network profiles and scenarios.}
 \label{fig:latency}
-\vspace{-4pt}
-\end{figure}
+\end{figure*}
 
 \subsubsection{Throughput Scalability and Bandwidth Transfer Rate}
 Under the \textit{Baseline} profile (Flat 500 requests), REST achieved the highest peak throughput of $2,066.30\text{ RPS}$ (transfer rate of $44.01\text{ MB/s}$), outpacing gRPC ($1,074.52\text{ RPS}$) and GraphQL ($388.94\text{ RPS}$). This peak occurs because REST has a simpler processing path: database records are converted directly into JSON without the query parsing steps required by GraphQL or the stream packaging needed by gRPC. Under \textit{Baseline} conditions, this direct approach allows REST to serve requests very quickly. However, across the \textit{Medium} and \textit{Poor} profiles, REST throughput dropped to $9.47\text{ RPS}$ on \textit{Poor} Nested 100 req (a $99.5\%$ decrease from its baseline peak).
 
 In contrast, gRPC exhibited the most stable throughput retention, maintaining $72.65\text{--}98.78\text{ RPS}$ under \textit{Poor} Flat conditions. GraphQL recorded the lowest throughput across all environments, averaging $106.55\text{ RPS}$ overall and stalling at $83.83\text{--}86.12\text{ RPS}$ even in \textit{Baseline} Nested scenarios due to internal resolver computation bottlenecks.
 
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_throughput}
+\includegraphics[width=\textwidth]{fig_throughput}
 \caption{Throughput (RPS) comparison across network simulation profiles.}
 \label{fig:throughput}
-\vspace{-4pt}
-\end{figure}
+\end{figure*}
 
 \subsubsection{Response Payload Size and Serialization Efficiency}
 Wire payload measurements show that Protocol Buffers is significantly more compact than ASCII JSON text across both data schemas. Because application-level data serialization depends entirely on message structure and encoding format, payload sizes remain identical regardless of network conditions (Baseline, Medium, or Poor). Therefore, Fig.~\ref{fig:payload} focuses the comparison across data schema complexity:
 \begin{itemize}
-    \item \textbf{Flat Scenario:} REST ($23.80\text{ KB}$), GraphQL ($23.80\text{ KB}$), and gRPC ($10.40\text{ KB}$) $\rightarrow$ \textbf{56.30\% payload reduction}.
-    \item \textbf{Nested Scenario:} REST ($85.20\text{ KB}$), GraphQL ($85.20\text{ KB}$), and gRPC ($36.80\text{ KB}$) $\rightarrow$ \textbf{56.81\% payload reduction}.
+    \item \textbf{Flat Scenario:} REST and GraphQL ($23.80\text{ KB}$) vs. gRPC ($10.40\text{ KB}$), achieving a \textbf{56.30\% reduction}.
+    \item \textbf{Nested Scenario:} REST and GraphQL ($85.20\text{ KB}$) vs. gRPC ($36.80\text{ KB}$), achieving a \textbf{56.81\% reduction}.
 \end{itemize}
 This saving occurs because Protocol Buffers replaces long text keys (such as \texttt{nama\_perguruan\_tinggi}) with short numerical tags ($1\text{--}2\text{ bytes}$) and uses compact integer encoding. Because identical field sets were requested across protocols for fair benchmarking, GraphQL's selective field-pruning advantage against over-fetching was intentionally controlled. In a 1,000-request Nested burst under the \textit{Baseline} profile (measured via k6 \texttt{data\_received}), gRPC transferred only $34.30\text{ MB}$ compared to $77.41\text{ MB}$ for REST, preventing network congestion and connection overload.
 
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_payload}
+\includegraphics[width=\textwidth]{fig_payload}
 \caption{Wire payload size comparison between protocols across flat and nested scenarios.}
 \label{fig:payload}
-\vspace{-4pt}
-\end{figure}
+\end{figure*}
 
 \subsubsection{Transaction Success Rate and Error Rate Resilience}
 Across the \textit{Baseline} and \textit{Medium} profiles, all three protocols achieved a $97.3\%\text{--}100.0\%$ success rate ($0.0\%\text{--}2.7\%$ error rate). Consequently, Fig.~\ref{fig:success_rate} concentrates on the \textit{Poor} profile, where differences in reliability become clearly visible under stress.
@@ -231,13 +217,12 @@ In contrast, GraphQL recorded the highest overall success rate across all 540 ru
 
 gRPC delivered strong reliability across most conditions, achieving $99.68\%$ success in Flat 500 requests and $78.46\%$ in Nested 500 requests. An initial anomaly occurred in the Flat 100-request test ($17.30\%$ success rate), where 100 concurrent connections experienced transient handshake failures immediately after switching to the \textit{Poor} profile before stabilizing in later replications. We retain this cell to avoid selective outlier removal; excluding it increases gRPC's overall success rate from $87.92\%$ to $92.08\%$.
 
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_success_rate}
+\includegraphics[width=\textwidth]{fig_success_rate}
 \caption{Transaction success rate comparison across flat and nested scenarios on the Poor network profile under varying concurrent loads.}
 \label{fig:success_rate}
-\vspace{-4pt}
-\end{figure}
+\end{figure*}
 
 \subsubsection{Server CPU and Memory Utilization}
 Resource monitoring across all 540 runs revealed distinct computational profiles, as summarized in Table~\ref{tab:overall_summary} and Fig.~\ref{fig:cpu_usage}:
@@ -247,26 +232,24 @@ Resource monitoring across all 540 runs revealed distinct computational profiles
 \end{itemize}
 Notably, Fig.~\ref{fig:cpu_usage} shows that average CPU utilization across all protocols gradually decreases as network conditions worsen from \textit{Baseline} to \textit{Poor}. This reduction occurs because severe network delays and packet drops lower the arrival rate of incoming requests (e.g., GraphQL throughput falls from $322.20\text{ RPS}$ to $54.08\text{ RPS}$). Because the server processes fewer requests per second, the CPU spends more time idle waiting for network transmission rather than actively computing, reflecting a classic network I/O bottleneck.
 
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_cpu_usage}
+\includegraphics[width=\textwidth]{fig_cpu_usage}
 \caption{Server CPU utilization across network profiles for flat and nested scenarios.}
 \label{fig:cpu_usage}
-\vspace{-4pt}
-\end{figure}
+\end{figure*}
 
 \subsubsection{Replication Consistency and Data Stability Analysis (CV\%)}
 To assess benchmark stability across replications, the Coefficient of Variation ($\text{CV} = \sigma / \mu \times 100\%$)~\cite{bourgault2023understanding} was calculated for all 54 factorial test cells against the $\text{CV} \le 20\%$ reference threshold~\cite{zahra2026http}. Overall, 40 of 54 cells ($74.1\%$) satisfied $\text{CV} \le 20\%$, with low median CV values across protocols: GraphQL ($5.01\%$), REST ($5.93\%$), and gRPC ($7.13\%$).
 
 As shown in Fig.~\ref{fig:consistency}, elevated CV values in the remaining 14 cells arise in two regimes: (1) low-latency \textit{Baseline} LAN runs (e.g., gRPC Flat averaging $30\text{--}71\text{ ms}$), where minor OS/TCP jitter inflates the ratio $\sigma/\mu$, and (2) saturated \textit{Poor} runs (e.g., REST Nested 500/1,000 requests), where TCP retransmissions and timeouts increase variance. Because most cells are stable and Two-Way ANOVA is robust to variance heterogeneity under large balanced samples ($n = 180$ per protocol), the dataset remains valid for inferential testing in Subsection~\ref{subsec:stat_results}.
 
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_consistency}
+\includegraphics[width=\textwidth]{fig_consistency}
 \caption{Replication consistency evaluation via Coefficient of Variation (CV\%) across flat and nested scenarios against stability thresholds.}
 \label{fig:consistency}
-\vspace{-4pt}
-\end{figure}
+\end{figure*}
 
 \subsection{Statistical Results}
 \label{subsec:stat_results}

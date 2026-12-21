@@ -2,7 +2,6 @@
 
 - **Full Name:** Ida Bagus Ari Widhiana
 - **NRP:** 6025261021
-- **Authors:** Ida Bagus Ari Widhiana, M. Rifqi R., and Tohari Ahmad
 - **Course:** Network Centric Computation (KBJ) — Department of Informatics, Institut Teknologi Sepuluh Nopember (ITS)
 
 ## Abstract
