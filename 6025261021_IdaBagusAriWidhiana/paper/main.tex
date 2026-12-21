@@ -244,7 +244,7 @@ To assess benchmark stability across replications, the Coefficient of Variation 
 
 As shown in Fig.~\ref{fig:consistency}, elevated CV values in the remaining 14 cells arise in two regimes: (1) low-latency \textit{Baseline} LAN runs (e.g., gRPC Flat averaging $30\text{--}71\text{ ms}$), where minor OS/TCP jitter inflates the ratio $\sigma/\mu$, and (2) saturated \textit{Poor} runs (e.g., REST Nested 500/1,000 requests), where TCP retransmissions and timeouts increase variance. Because most cells are stable and Two-Way ANOVA is robust to variance heterogeneity under large balanced samples ($n = 180$ per protocol), the dataset remains valid for inferential testing in Subsection~\ref{subsec:stat_results}.
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
 \includegraphics[width=\textwidth]{fig_consistency}
 \caption{Replication consistency evaluation via Coefficient of Variation (CV\%) across flat and nested scenarios against stability thresholds.}

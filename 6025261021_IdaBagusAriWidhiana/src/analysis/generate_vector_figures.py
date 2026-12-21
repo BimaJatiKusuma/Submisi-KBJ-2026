@@ -29,7 +29,7 @@ PALETTE = {"REST": "#0284c7", "GraphQL": "#c026d3", "gRPC": "#16a34a"}
 
 # Exact 1:1 IEEE \textwidth = 7.16 inches so >= 9pt fonts render at >= 90% of 10pt IEEE body text
 FIG_W = 7.16
-FIG_H = 3.35
+FIG_H = 2.75
 TITLE_FS = 10.5
 LABEL_FS = 10.0
 TICK_FS = 9.5
