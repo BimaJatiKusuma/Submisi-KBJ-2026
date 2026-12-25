@@ -1,0 +1,14 @@
+{
+    "name": "kbj/avro-smoke",
+    "description": "Step 1: PHP + rdkafka + flix-tech/avro-serde-php compatibility check",
+    "type": "project",
+    "require": {
+        "php": ">=8.4",
+        "ext-rdkafka": "*",
+        "flix-tech/avro-serde-php": "*"
+    },
+    "minimum-stability": "stable",
+    "config": {
+        "sort-packages": true
+    }
+}

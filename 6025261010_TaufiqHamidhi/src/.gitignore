@@ -1,0 +1,7 @@
+results/
+.venv/
+__pycache__/
+*.pyc
+vendor/
+node_modules/
+.env

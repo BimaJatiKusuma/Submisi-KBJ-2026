@@ -1,0 +1,13 @@
+seed,B,pemilihan,dipilih,1) novel (tidak ada di train),3) umum di train (>=100 baris),0) normal,2) langka di train (<100 baris)
+1,200,ditandai pemicu,200,96,39,36,29
+1,200,acak (kontrol),200,37,61,85,17
+1,1000,ditandai pemicu,1000,456,182,178,184
+1,1000,acak (kontrol),1000,166,313,427,94
+2,200,ditandai pemicu,200,88,34,32,46
+2,200,acak (kontrol),200,45,60,76,19
+2,1000,ditandai pemicu,1000,438,182,168,212
+2,1000,acak (kontrol),1000,152,316,425,107
+3,200,ditandai pemicu,200,88,38,34,40
+3,200,acak (kontrol),200,37,56,90,17
+3,1000,ditandai pemicu,1000,454,187,158,201
+3,1000,acak (kontrol),1000,160,302,431,107

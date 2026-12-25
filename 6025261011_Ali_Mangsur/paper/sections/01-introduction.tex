@@ -1,0 +1,32 @@
+\section{Introduction}
+
+High-performance computing (HPC) centers run both single-node CPU programs and multi-GPU workloads. Schedulers need accurate resource estimates before or shortly after job dispatch. Overstated requests lock cluster capacity idle and lengthen queues, while understated memory requests cause out-of-memory (OOM) job termination \cite{zacarias2023, newaz2023}.
+
+User requests in batch scripts are often inaccurate or inflated, so machine learning resource estimation has been widely studied in HPC scheduling \cite{oztop2025}. Most prior methods predict expected averages or a single metric. Preventing execution failures requires predicting the 95th percentile ($p95$) across CPU utilization, host memory, GPU compute utilization, and GPU memory at once.
+
+Unsupervised clustering groups jobs with similar submission profiles before regression \cite{enes2023, oztop2025}. Quantile regression at the 95th percentile then estimates an upper bound from historical distributions without hand-tuned multipliers \cite{gomez2026}. This study evaluates pre-runtime job grouping and multi-output quantile regression on 309,037 completed jobs from the MIT Supercloud dataset \cite{samsi2021}.
+
+\subsection{Research Questions}
+
+We answer one primary question and three sub-questions. \textit{Primary Research Question:} How can a scheduling framework be designed to estimate 95th-percentile peak usage ($p95$) concurrently for CPU utilization, host memory, GPU compute utilization, and GPU memory at the individual job level in a heterogeneous HPC cluster using job grouping and multi-output quantile regression? To address this primary question, we investigate three sub-questions:
+\begin{enumerate}
+    \item How can scheduler accounting records and hardware monitoring traces from the first five minutes of execution in the MIT Supercloud dataset be integrated and cleaned to construct a consistent training set?
+    \item How does pre-runtime job grouping affect estimation accuracy and under-prediction safety compared with an ungrouped global model?
+    \item How much does early runtime telemetry from the first five minutes reduce estimation error compared with static scheduler metadata alone?
+\end{enumerate}
+
+Earlier studies predicted smaller subsets of metrics: Oztop et al. \cite{oztop2025} predicted runtime, peak memory, and CPU core counts, and Yildirim et al. \cite{yildirim2026} predicted runtime, CPU utilization, and GPU utilization. This study evaluates uncalibrated quantile estimation ($\tau = 0.95$) on all four compute and memory targets together with job grouping and early hardware telemetry.
+
+\subsection{Research Objectives}
+
+The objectives of this research are:
+\begin{enumerate}
+\item To prepare, integrate, and extract scheduler logs and the first five minutes of sensor data from the MIT Supercloud Dataset.
+\item To group jobs using the K-Means method.
+\item To build a multi-output quantile regression model that predicts peak usage ($p95$) of CPU, memory, GPU utilization, and GPU memory simultaneously.
+\item To evaluate the performance of the framework through statistical testing and trace replay simulation.
+\end{enumerate}
+
+\subsection{Significance of the Study}
+
+Joint prediction across host and accelerator subsystems coordinates CPU, RAM, and GPU limits so shortages in one device do not stall co-allocated hardware. Predicting 95th-percentile bounds gives cluster administrators measurable OOM risk limits and reduces excess memory reservations. Evaluation on time-ordered MIT Supercloud records quantifies memory recovery across the September--October 2021 test period \cite{samsi2021, brewer2025}.

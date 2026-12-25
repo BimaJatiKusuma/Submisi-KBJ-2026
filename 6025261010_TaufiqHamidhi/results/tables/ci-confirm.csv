@@ -1,0 +1,13 @@
+run_id,cell,rep,run_class,schema_check,producer_blocked,first_point,ttd_ms,censored,n_ok,n_gagal-keras,n_gagal-diam,n_divergensi-tidak-diproduce,n_divergensi-gagal-konsumsi
+a-rename.dto.avro-backward.ci.r1.20261122-160413,a-rename.dto.avro-backward.ci,1,divergensi,,False,producer_log,2279,False,1800,46,0,5954,0
+a-rename.dto.avro-backward.ci.r2.20261122-155014,a-rename.dto.avro-backward.ci,2,divergensi,,False,producer_log,3000,False,1800,45,0,5955,0
+a-rename.dto.avro-backward.ci.r3.20261122-150813,a-rename.dto.avro-backward.ci,3,divergensi,,False,producer_log,2877,False,1800,44,0,5956,0
+b-drop-field.dto.avro-backward.consumer-first.ci.r1.20261122-171419,b-drop-field.dto.avro-backward.consumer-first.ci,1,gagal-diam,compatible,False,tidak-terdeteksi,600008,True,1822,0,5978,0,0
+b-drop-field.dto.avro-backward.consumer-first.ci.r2.20261122-161818,b-drop-field.dto.avro-backward.consumer-first.ci,2,gagal-diam,compatible,False,tidak-terdeteksi,600011,True,1825,0,5975,0,0
+b-drop-field.dto.avro-backward.consumer-first.ci.r3.20261122-170022,b-drop-field.dto.avro-backward.consumer-first.ci,3,gagal-diam,compatible,False,tidak-terdeteksi,600008,True,1823,0,5977,0,0
+b-rename-field.dto.avro-backward.consumer-first.ci.r1.20261122-163219,b-rename-field.dto.avro-backward.consumer-first.ci,1,divergensi,rejected,True,consumer_log,3401,False,1832,0,0,0,5968
+b-rename-field.dto.avro-backward.consumer-first.ci.r2.20261122-172823,b-rename-field.dto.avro-backward.consumer-first.ci,2,divergensi,rejected,True,consumer_log,3198,False,1828,0,0,0,5972
+b-rename-field.dto.avro-backward.consumer-first.ci.r3.20261122-174228,b-rename-field.dto.avro-backward.consumer-first.ci,3,divergensi,rejected,True,consumer_log,1927,False,1823,0,0,0,5977
+b-rename-field.dto.avro-backward.producer-first.ci.r1.20261122-153617,b-rename-field.dto.avro-backward.producer-first.ci,1,divergensi,rejected,True,consumer_log,182383,False,3628,0,0,0,4172
+b-rename-field.dto.avro-backward.producer-first.ci.r2.20261122-152211,b-rename-field.dto.avro-backward.producer-first.ci,2,divergensi,rejected,True,consumer_log,183435,False,3630,0,0,0,4170
+b-rename-field.dto.avro-backward.producer-first.ci.r3.20261122-164621,b-rename-field.dto.avro-backward.producer-first.ci,3,divergensi,rejected,True,consumer_log,182776,False,3627,0,0,0,4173
