@@ -2,6 +2,9 @@
 """
 Publication-Grade Visualization for Campaign 1: Batch Size Calibration & Ablation
 Analyzes 5 Protocols across Batch Sizes {100, 500, 1000, 2000} in both LAN and WAN regimes.
+
+Designed at exact 1:1 IEEE full-page width (7.04 in) so every label renders at >= 9.0 pt
+(>= 90% of the 10 pt IEEE paragraph font) without downscaling.
 """
 
 import argparse
@@ -22,13 +25,14 @@ from paths import DEFAULT_FIGURES_DIR, resolve_data_file
 
 plt.rcParams.update({
     "font.family": "serif",
-    "font.size": 10,
-    "axes.labelsize": 11,
-    "axes.titlesize": 12,
-    "xtick.labelsize": 10,
-    "ytick.labelsize": 10,
-    "legend.fontsize": 9,
-    "figure.titlesize": 13,
+    "font.serif": ["Times New Roman", "DejaVu Serif"],
+    "mathtext.fontset": "stix",
+    "font.size": 9.5,
+    "axes.labelsize": 9.8,
+    "axes.titlesize": 10.2,
+    "xtick.labelsize": 9.2,
+    "ytick.labelsize": 9.2,
+    "legend.fontsize": 9.0,
     "axes.grid": True,
     "grid.alpha": 0.35,
     "grid.linestyle": "--",
@@ -72,80 +76,101 @@ def generate_batch_ablation_figures(data_dir=None, figures_dir=DEFAULT_FIGURES_D
 
     os.makedirs(figures_dir, exist_ok=True)
 
-    fig, axes = plt.subplots(2, 2, figsize=(13.5, 9.5))
+    # Exact 1:1 IEEE full-width (7.04 in)
+    fig, axes = plt.subplots(2, 2, figsize=(7.04, 4.95), dpi=300)
 
-    # Panel 1: LAN Recovery Latency
+    handles_shared, labels_shared = [], []
+
+    # Panel (a): LAN Recovery Latency
     ax = axes[0, 0]
     for proto in PROTO_LABELS.keys():
         sub = df_lan[df_lan["protocol"] == proto].sort_values("batch_size")
-        ax.plot(
+        (line,) = ax.plot(
             sub["batch_size"], sub["recovery_latency_s_mean"],
             marker=PROTO_MARKERS[proto], color=PROTO_COLORS[proto],
-            lw=2.0, ms=6, label=PROTO_LABELS[proto],
+            lw=1.7, ms=4.8, label=PROTO_LABELS[proto],
         )
-    ax.axvline(500, color="#444444", linestyle=":", lw=1.8, label="Pareto Knee (B=500)")
-    ax.set_title("(a) Recovery Latency vs. Batch Size (LAN, 0ms RTT)", fontweight="bold")
-    ax.set_xlabel("Batch Size $B$ (rows / batch)")
-    ax.set_ylabel("Recovery Latency $T_{rec}$ (s)")
-    ax.set_xticks([100, 500, 1000, 2000])
-    ax.legend(loc="upper right", frameon=True, framealpha=0.9)
+        handles_shared.append(line)
+        labels_shared.append(PROTO_LABELS[proto])
+    knee_line = ax.axvline(500, color="#444444", linestyle=":", lw=1.5, label="Pareto Knee ($B=500$)")
+    handles_shared.append(knee_line)
+    labels_shared.append("Pareto Knee ($B=500$)")
 
-    # Panel 2: WAN Recovery Latency
+    ax.set_title("(a) Recovery Latency (LAN, 0 ms)", fontweight="bold", pad=5)
+    ax.set_xlabel("Batch Size $B$ (rows/batch)")
+    ax.set_ylabel("Recovery Latency $T_{\\mathrm{rec}}$ (s)")
+    ax.set_xticks([100, 500, 1000, 2000])
+
+    # Panel (b): WAN Recovery Latency
     ax = axes[0, 1]
     for proto in PROTO_LABELS.keys():
         sub = df_wan[df_wan["protocol"] == proto].sort_values("batch_size")
         ax.plot(
             sub["batch_size"], sub["recovery_latency_s_mean"],
             marker=PROTO_MARKERS[proto], color=PROTO_COLORS[proto],
-            lw=2.0, ms=6, label=PROTO_LABELS[proto],
+            lw=1.7, ms=4.8,
         )
-    ax.axvline(500, color="#444444", linestyle=":", lw=1.8, label="Pareto Knee (B=500)")
-    ax.set_title("(b) Recovery Latency vs. Batch Size (WAN 20 Mbps, 15ms RTT)", fontweight="bold")
-    ax.set_xlabel("Batch Size $B$ (rows / batch)")
-    ax.set_ylabel("Recovery Latency $T_{rec}$ (s)")
+    ax.axvline(500, color="#444444", linestyle=":", lw=1.5)
+    ax.set_title("(b) Recovery Latency (4G, 20M / 15ms)", fontweight="bold", pad=5)
+    ax.set_xlabel("Batch Size $B$ (rows/batch)")
+    ax.set_ylabel("Recovery Latency $T_{\\mathrm{rec}}$ (s)")
     ax.set_xticks([100, 500, 1000, 2000])
-    ax.legend(loc="upper right", frameon=True, framealpha=0.9)
 
-    # Panel 3: Drain Throughput Comparison (WAN)
+    # Panel (c): Drain Throughput Comparison (WAN)
     ax = axes[1, 0]
     for proto in PROTO_LABELS.keys():
         sub = df_wan[df_wan["protocol"] == proto].sort_values("batch_size")
         ax.plot(
             sub["batch_size"], sub["drain_throughput_rows_per_s_mean"] / 1000.0,
             marker=PROTO_MARKERS[proto], color=PROTO_COLORS[proto],
-            lw=2.0, ms=6, label=PROTO_LABELS[proto],
+            lw=1.7, ms=4.8,
         )
-    ax.axvline(500, color="#444444", linestyle=":", lw=1.8)
-    ax.set_title("(c) WAN Synchronization Drain Throughput", fontweight="bold")
-    ax.set_xlabel("Batch Size $B$ (rows / batch)")
-    ax.set_ylabel("Drain Throughput ($10^3$ rows / s)")
+    ax.axvline(500, color="#444444", linestyle=":", lw=1.5)
+    ax.set_title("(c) 4G WAN Drain Throughput", fontweight="bold", pad=5)
+    ax.set_xlabel("Batch Size $B$ (rows/batch)")
+    ax.set_ylabel("Drain Throughput ($10^3$ rows/s)")
     ax.set_xticks([100, 500, 1000, 2000])
-    ax.legend(loc="lower right", frameon=True, framealpha=0.9)
 
-    # Panel 4: Edge CPU Utilization (LAN vs WAN)
+    # Panel (d): Edge CPU Utilization (LAN vs WAN)
     ax = axes[1, 1]
     lan_avg_cpu = df_lan.groupby("batch_size")["peak_cpu_pct_mean"].mean()
     wan_avg_cpu = df_wan.groupby("batch_size")["peak_cpu_pct_mean"].mean()
 
-    ax.plot(lan_avg_cpu.index, lan_avg_cpu.values, "o--", color="#b2182b", lw=2.2, ms=7, label="LAN Edge Peak CPU (%)")
-    ax.plot(wan_avg_cpu.index, wan_avg_cpu.values, "s--", color="#2166ac", lw=2.2, ms=7, label="WAN Edge Peak CPU (%)")
+    ax.plot(lan_avg_cpu.index, lan_avg_cpu.values, "o--", color="#b2182b", lw=1.9, ms=5.5, label="LAN Mean Peak CPU")
+    ax.plot(wan_avg_cpu.index, wan_avg_cpu.values, "s--", color="#2166ac", lw=1.9, ms=5.5, label="4G Mean Peak CPU")
 
     for proto in PROTO_LABELS.keys():
         sub = df_lan[df_lan["protocol"] == proto].sort_values("batch_size")
-        ax.plot(sub["batch_size"], sub["peak_cpu_pct_mean"], color=PROTO_COLORS[proto], alpha=0.35, lw=1.2)
+        ax.plot(sub["batch_size"], sub["peak_cpu_pct_mean"], color=PROTO_COLORS[proto], alpha=0.35, lw=1.0)
 
-    ax.axvline(500, color="#444444", linestyle=":", lw=1.8)
-    ax.axhline(100, color="red", linestyle="-.", lw=1.0, alpha=0.7, label="100% Core Saturation")
-    ax.set_title("(d) Edge Peak CPU Saturation vs. Batch Size", fontweight="bold")
-    ax.set_xlabel("Batch Size $B$ (rows / batch)")
+    ax.axvline(500, color="#444444", linestyle=":", lw=1.5)
+    ax.axhline(100, color="red", linestyle="-.", lw=1.0, alpha=0.75, label="100% Core Cap")
+    ax.set_title("(d) Edge Peak CPU vs. Batch Size", fontweight="bold", pad=5)
+    ax.set_xlabel("Batch Size $B$ (rows/batch)")
     ax.set_ylabel("Peak CPU Utilization (%)")
     ax.set_xticks([100, 500, 1000, 2000])
-    ax.set_ylim(20, 105)
-    ax.legend(loc="center right", frameon=True, framealpha=0.9)
+    ax.set_ylim(20, 106)
+    ax.legend(loc="center right", frameon=True, framealpha=0.94, fontsize=9.0,
+              handlelength=1.8, borderpad=0.3, labelspacing=0.25)
 
-    plt.tight_layout()
+    fig.legend(
+        handles_shared,
+        labels_shared,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.995),
+        ncol=3,
+        frameon=True,
+        framealpha=0.95,
+        fontsize=9.1,
+        columnspacing=1.0,
+        handlelength=1.8,
+        borderpad=0.35,
+        labelspacing=0.25,
+    )
+
+    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.875], h_pad=1.0, w_pad=1.1)
     out_file = os.path.join(figures_dir, "fig_batch_ablation_5way.png")
-    plt.savefig(out_file, dpi=300)
+    plt.savefig(out_file, dpi=300, facecolor="#ffffff")
     plt.close()
     print(f"Generated {out_file} successfully (300 DPI).")
 

@@ -8,6 +8,9 @@ Analyzes 5 Factorial Protocols across MOT20 Sequence Permutations:
 
 Also plots 100ms time-series recovery, CPU, and flat RAM footprint across all 5 protocols
 under the worst-case reverse crowd-density burst on 4G LTE (20 Mbps, 15ms RTT).
+
+Designed at exact 1:1 IEEE full-page width (7.04 in) so every label renders at >= 9.0 pt
+(>= 90% of the 10 pt IEEE paragraph font) without downscaling.
 """
 
 import argparse
@@ -29,13 +32,14 @@ from paths import DEFAULT_FIGURES_DIR, resolve_data_file, resolve_timeseries_fil
 
 plt.rcParams.update({
     "font.family": "serif",
-    "font.size": 10,
-    "axes.labelsize": 10.5,
-    "axes.titlesize": 11.5,
-    "xtick.labelsize": 9.5,
-    "ytick.labelsize": 9.5,
-    "legend.fontsize": 8.2,
-    "figure.titlesize": 13,
+    "font.serif": ["Times New Roman", "DejaVu Serif"],
+    "mathtext.fontset": "stix",
+    "font.size": 9.5,
+    "axes.labelsize": 9.6,
+    "axes.titlesize": 10.0,
+    "xtick.labelsize": 9.1,
+    "ytick.labelsize": 9.2,
+    "legend.fontsize": 9.0,
     "axes.grid": True,
     "grid.alpha": 0.35,
     "grid.linestyle": "--",
@@ -44,9 +48,9 @@ plt.rcParams.update({
 PROTO_ORDER = ["MQTT_JSON", "MQTT_PROTO", "REST_JSON", "REST_PROTO", "GRPC_PROTO"]
 SEQ_ORDER = ["default", "random", "reverse"]
 SEQ_LABELS = {
-    "default": "Default\n(01→02→03→05\n~116k backlog)",
-    "random": "Random Shuffle\n(Mixed Density\n~256k backlog)",
-    "reverse": "Reverse Burst\n(05→03→02→01\n~344k backlog)",
+    "default": "Default\n(~116k BL)",
+    "random": "Random\n(~256k BL)",
+    "reverse": "Reverse\n(~344k BL)",
 }
 
 PROTO_COLORS = {
@@ -74,12 +78,13 @@ def plot_robustness_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR):
     df = pd.read_csv(csv_path)
     os.makedirs(figures_dir, exist_ok=True)
 
-    fig, axes = plt.subplots(2, 2, figsize=(14.5, 10.2), dpi=300)
+    fig, axes = plt.subplots(2, 2, figsize=(7.04, 5.65), dpi=300)
     x = np.arange(len(SEQ_ORDER))
-    width = 0.155
+    width = 0.165
     x_labels = [SEQ_LABELS[s] for s in SEQ_ORDER]
+    handles_shared, labels_shared = [], []
 
-    # Panel (a): Drain Throughput (rows/s ± SD) across sequence orders
+    # Panel (a): Drain Throughput (rows/s ± SD)
     ax = axes[0, 0]
     for idx, proto in enumerate(PROTO_ORDER):
         means, stds = [], []
@@ -89,22 +94,24 @@ def plot_robustness_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR):
             stds.append(float(r["drain_throughput_rows_per_s_std"]) / 1000.0)
         pos = x + (idx - 2.0) * width
         bars = ax.bar(
-            pos, means, width, yerr=stds, capsize=2.5,
-            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.6,
-            error_kw={"elinewidth": 1.1, "ecolor": "#111111"},
+            pos, means, width, yerr=stds, capsize=2.0,
+            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.55,
+            error_kw={"elinewidth": 0.9, "ecolor": "#111111"},
             label=PROTO_LABELS[proto],
         )
+        handles_shared.append(bars)
+        labels_shared.append(PROTO_LABELS[proto])
         for b, m, sd in zip(bars, means, stds):
-            ax.text(b.get_x() + b.get_width() / 2.0, m + sd + 0.35, f"{m:.1f}k", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+            ax.text(b.get_x() + b.get_width() / 2.0, m + sd + 0.5, f"{m:.1f}k",
+                    ha="center", va="bottom", fontsize=9.0, fontweight="bold", rotation=90)
 
     ax.set_xticks(x)
     ax.set_xticklabels(x_labels, fontweight="bold")
-    ax.set_ylabel("Drain Throughput ($10^3$ rows/s)", fontweight="bold")
-    ax.set_ylim(0, 24.5)
-    ax.set_title("(a) Synchronization Drain Rate Invariance Across MOT20 Permutations", fontweight="bold")
-    ax.legend(loc="upper left", ncol=2, frameon=True, framealpha=0.95, fontsize=7.8)
+    ax.set_ylabel("Drain Rate ($10^3$ rows/s)", fontweight="bold")
+    ax.set_ylim(0, 26.5)
+    ax.set_title("(a) Drain Rate Across Sequences", fontweight="bold", pad=5)
 
-    # Panel (b): Recovery Latency (s ± SD) across sequence orders
+    # Panel (b): Recovery Latency (s ± SD)
     ax = axes[0, 1]
     for idx, proto in enumerate(PROTO_ORDER):
         means, stds = [], []
@@ -114,23 +121,23 @@ def plot_robustness_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR):
             stds.append(float(r["recovery_latency_s_std"]))
         pos = x + (idx - 2.0) * width
         bars = ax.bar(
-            pos, means, width, yerr=stds, capsize=2.5,
-            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.6,
-            error_kw={"elinewidth": 1.1, "ecolor": "#111111"},
-            label=PROTO_LABELS[proto],
+            pos, means, width, yerr=stds, capsize=2.0,
+            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.55,
+            error_kw={"elinewidth": 0.9, "ecolor": "#111111"},
         )
         for b, m, sd in zip(bars, means, stds):
-            ax.text(b.get_x() + b.get_width() / 2.0, m + sd + 0.9, f"{m:.1f}s", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+            ax.text(b.get_x() + b.get_width() / 2.0, m + sd + 1.2, f"{m:.1f}s",
+                    ha="center", va="bottom", fontsize=9.0, fontweight="bold", rotation=90)
 
-    ax.axhline(60.0, color="#dc2626", linestyle="--", linewidth=1.4, label="60s Phase-3 Window Limit (100% Success)")
+    cap_line = ax.axhline(60.0, color="#dc2626", linestyle="--", linewidth=1.3, label="60s P3 Limit")
     ax.set_xticks(x)
     ax.set_xticklabels(x_labels, fontweight="bold")
-    ax.set_ylabel("Recovery Latency $T_{rec}$ (seconds)", fontweight="bold")
-    ax.set_ylim(0, 68.0)
-    ax.set_title("(b) Recovery Latency vs. Crowd Backlog Depth (4G LTE, B=500)", fontweight="bold")
-    ax.legend(loc="upper left", ncol=2, frameon=True, framealpha=0.95, fontsize=7.6)
+    ax.set_ylabel("Recovery Latency $T_{\\mathrm{rec}}$ (s)", fontweight="bold")
+    ax.set_ylim(0, 74.0)
+    ax.set_title("(b) Latency vs. Backlog Depth", fontweight="bold", pad=5)
+    ax.legend(handles=[cap_line], loc="upper left", frameon=True, framealpha=0.95, fontsize=9.0, borderpad=0.25)
 
-    # Panel (c): Wire Bytes per Record Invariance (B/row)
+    # Panel (c): Wire Bytes per Record
     ax = axes[1, 0]
     for idx, proto in enumerate(PROTO_ORDER):
         means, stds = [], []
@@ -140,22 +147,21 @@ def plot_robustness_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR):
             stds.append(float(r["bytes_per_row_wire_std"]))
         pos = x + (idx - 2.0) * width
         bars = ax.bar(
-            pos, means, width, yerr=stds, capsize=2.5,
-            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.6,
-            error_kw={"elinewidth": 1.1, "ecolor": "#111111"},
-            label=PROTO_LABELS[proto],
+            pos, means, width, yerr=stds, capsize=2.0,
+            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.55,
+            error_kw={"elinewidth": 0.9, "ecolor": "#111111"},
         )
         for b, m in zip(bars, means):
-            ax.text(b.get_x() + b.get_width() / 2.0, m + 2.5, f"{m:.0f}B", ha="center", va="bottom", fontsize=7.2, fontweight="bold")
+            ax.text(b.get_x() + b.get_width() / 2.0, m + 3.5, f"{m:.0f}B",
+                    ha="center", va="bottom", fontsize=9.0, fontweight="bold", rotation=90)
 
     ax.set_xticks(x)
     ax.set_xticklabels(x_labels, fontweight="bold")
-    ax.set_ylabel("Physical Wire Footprint per Row (Bytes)", fontweight="bold")
-    ax.set_ylim(0, 205)
-    ax.set_title("(c) Per-Record Wire Footprint Invariance Across Crowd Densities", fontweight="bold")
-    ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.95, fontsize=7.6)
+    ax.set_ylabel("Wire Bytes / Row (B)", fontweight="bold")
+    ax.set_ylim(0, 220)
+    ax.set_title("(c) Per-Row Wire Footprint", fontweight="bold", pad=5)
 
-    # Panel (d): Process Peak RSS Memory (MB) Boundedness (<5% of 512MB)
+    # Panel (d): Process Peak RSS Memory (MB)
     ax = axes[1, 1]
     for idx, proto in enumerate(PROTO_ORDER):
         means, stds = [], []
@@ -165,25 +171,38 @@ def plot_robustness_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR):
             stds.append(float(r["peak_ram_mb_std"]))
         pos = x + (idx - 2.0) * width
         bars = ax.bar(
-            pos, means, width, yerr=stds, capsize=2.5,
-            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.6,
-            error_kw={"elinewidth": 1.1, "ecolor": "#111111"},
-            label=PROTO_LABELS[proto],
+            pos, means, width, yerr=stds, capsize=2.0,
+            color=PROTO_COLORS[proto], edgecolor="black", linewidth=0.55,
+            error_kw={"elinewidth": 0.9, "ecolor": "#111111"},
         )
         for b, m in zip(bars, means):
-            ax.text(b.get_x() + b.get_width() / 2.0, m + 0.5, f"{m:.1f}", ha="center", va="bottom", fontsize=6.9, fontweight="bold")
+            ax.text(b.get_x() + b.get_width() / 2.0, m + 0.7, f"{m:.1f}",
+                    ha="center", va="bottom", fontsize=9.0, fontweight="bold", rotation=90)
 
     ax.set_xticks(x)
     ax.set_xticklabels(x_labels, fontweight="bold")
-    ax.set_ylabel("Process Peak RSS Memory (MB)", fontweight="bold")
-    ax.set_ylim(0, 34.0)
-    ax.set_title("(d) Flat $\\mathcal{O}(B)$ Memory Footprint (<5% of 512 MB Limit)", fontweight="bold")
-    ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.95, fontsize=7.6)
+    ax.set_ylabel("Peak RSS Memory (MB)", fontweight="bold")
+    ax.set_ylim(0, 38.0)
+    ax.set_title("(d) Flat $\\mathcal{O}(B)$ Memory (<5% Cap)", fontweight="bold", pad=5)
 
-    plt.suptitle("Campaign 4: MOT20 Crowd-Density Sequence Permutation Robustness (4G LTE, B=500, N=2)", fontweight="bold", y=0.995)
-    plt.tight_layout(rect=[0, 0, 1, 0.97])
+    fig.legend(
+        handles_shared,
+        labels_shared,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.996),
+        ncol=3,
+        frameon=True,
+        framealpha=0.95,
+        fontsize=9.1,
+        columnspacing=1.0,
+        handlelength=1.4,
+        borderpad=0.35,
+        labelspacing=0.25,
+    )
+
+    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.89], h_pad=0.95, w_pad=0.95)
     out_file = os.path.join(figures_dir, "fig_workload_robustness_5way.png")
-    plt.savefig(out_file, dpi=300)
+    plt.savefig(out_file, dpi=300, facecolor="#ffffff")
     plt.close()
     print(f"[plotter] Saved {out_file}")
 
@@ -194,8 +213,10 @@ def plot_100ms_reverse_burst_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR
     across all 5 protocols on 4G LTE during the worst-case 'reverse' crowd burst (~344k backlog).
     """
     os.makedirs(figures_dir, exist_ok=True)
-    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(12.5, 9.8), sharex=True, dpi=300)
+    # Exact 1:1 IEEE full-width (7.04 in)
+    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(7.04, 5.15), sharex=True, dpi=300)
 
+    handles_shared, labels_shared = [], []
     loaded_any = False
     for proto in PROTO_ORDER:
         ts_path = resolve_timeseries_file(f"timeseries_{proto}_b500_reverse_t1.csv", data_dir=data_dir)
@@ -204,10 +225,13 @@ def plot_100ms_reverse_burst_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR
         df = pd.read_csv(ts_path)
         loaded_any = True
         ls = "--" if "JSON" in proto else "-"
-        lw = 2.0 if "PROTO" in proto else 1.7
-        ax1.plot(df["elapsed_s"], df["pending_rows"] / 1000.0, linestyle=ls, linewidth=lw, color=PROTO_COLORS[proto], label=PROTO_LABELS[proto])
-        ax2.plot(df["elapsed_s"], df["cpu_pct"], linestyle=ls, linewidth=1.3, alpha=0.9, color=PROTO_COLORS[proto], label=PROTO_LABELS[proto])
-        ax3.plot(df["elapsed_s"], df["ram_mb"], linestyle=ls, linewidth=1.6, color=PROTO_COLORS[proto], label=PROTO_LABELS[proto])
+        lw = 1.8 if "PROTO" in proto else 1.5
+        (l1,) = ax1.plot(df["elapsed_s"], df["pending_rows"] / 1000.0, linestyle=ls, linewidth=lw,
+                         color=PROTO_COLORS[proto], label=PROTO_LABELS[proto])
+        ax2.plot(df["elapsed_s"], df["cpu_pct"], linestyle=ls, linewidth=1.2, alpha=0.9, color=PROTO_COLORS[proto])
+        ax3.plot(df["elapsed_s"], df["ram_mb"], linestyle=ls, linewidth=1.5, color=PROTO_COLORS[proto])
+        handles_shared.append(l1)
+        labels_shared.append(PROTO_LABELS[proto])
 
     if not loaded_any:
         print("[plotter] No reverse timeseries files found; skipping fig_workload_100ms_cpu_ram_5way.png")
@@ -218,32 +242,47 @@ def plot_100ms_reverse_burst_5way(data_dir=None, figures_dir=DEFAULT_FIGURES_DIR
         ax.axvspan(0, 40, color="#e8f5e9", alpha=0.45)
         ax.axvspan(40, 100, color="#ffebee", alpha=0.45)
         ax.axvspan(100, 160, color="#e3f2fd", alpha=0.45)
-        ax.axvline(40, color="#c62828", linestyle="--", lw=1.1)
-        ax.axvline(100, color="#1565c0", linestyle="--", lw=1.1)
+        ax.axvline(40, color="#c62828", linestyle="--", lw=1.0)
+        ax.axvline(100, color="#1565c0", linestyle="--", lw=1.0)
         ax.set_xlim(0, 160)
 
-    ax1.set_ylabel("PENDING Queue ($10^3$ rows)", fontweight="bold")
-    ax1.set_ylim(0, 445)
-    ax1.set_title("(a) SQLite Backlog Trajectory: 40s Normal → 60s Blackout → 60s Recovery (~344k Peak Backlog)", fontweight="bold")
-    ax1.legend(loc="upper left", ncol=3, frameon=True, framealpha=0.95, fontsize=8.2)
-    ax1.text(20, 265, "Phase 1:\nNormal (40s)", ha="center", fontsize=8.5, fontweight="bold", color="#166534")
-    ax1.text(70, 265, "Phase 2:\n100% Blackout (60s)", ha="center", fontsize=8.5, fontweight="bold", color="#991b1b")
-    ax1.text(130, 265, "Phase 3:\nRecovery Drain (60s)", ha="center", fontsize=8.5, fontweight="bold", color="#1e40af")
+    ax1.set_ylabel("PENDING ($10^3$ rows)", fontweight="bold")
+    ax1.set_ylim(0, 430)
+    ax1.set_yticks([0, 100, 200, 300, 400])
+    ax1.set_title("(a) SQLite Backlog Trajectory: 40s Normal → 60s Blackout → 60s Recovery", fontweight="bold", pad=4)
+    ax1.text(20, 250, "Phase 1:\nNormal (40s)", ha="center", va="center", fontsize=9.1, fontweight="bold", color="#166534")
+    ax1.text(63, 315, "Phase 2:\nBlackout (60s)", ha="center", va="center", fontsize=9.1, fontweight="bold", color="#991b1b")
+    ax1.text(136, 315, "Phase 3:\nRecovery (60s)", ha="center", va="center", fontsize=9.1, fontweight="bold", color="#1e40af")
 
-    ax2.set_ylabel("Edge Container CPU (%)", fontweight="bold")
-    ax2.set_ylim(0, 62)
-    ax2.set_title("(b) High-Frequency 100ms Edge CPU Utilization Profile (1.0 vCPU Capped on Core 14)", fontweight="bold")
-    ax2.legend(loc="upper left", ncol=3, frameon=True, framealpha=0.95, fontsize=8.0)
+    ax2.set_ylabel("Edge CPU (%)", fontweight="bold")
+    ax2.set_ylim(0, 60)
+    ax2.set_yticks([0, 20, 40, 60])
+    ax2.set_title("(b) 100 ms Edge CPU Profile (1.0 vCPU Capped on Core 14)", fontweight="bold", pad=4)
 
-    ax3.set_ylabel("Process RSS RAM (MB)", fontweight="bold")
-    ax3.set_xlabel("Experiment Elapsed Time (seconds)", fontweight="bold")
+    ax3.set_ylabel("RSS RAM (MB)", fontweight="bold")
+    ax3.set_xlabel("Experiment Elapsed Time (s)", fontweight="bold")
     ax3.set_ylim(0, 32)
-    ax3.set_title("(c) Flat $\\mathcal{O}(B)$ Memory Footprint Across All Phases (<25 MB out of 512 MB Limit)", fontweight="bold")
+    ax3.set_yticks([0, 10, 20, 30])
+    ax3.set_title("(c) Flat $\\mathcal{O}(B)$ Memory Footprint (<25 MB of 512 MB Limit)", fontweight="bold", pad=4)
 
-    plt.suptitle("5-Protocol 100ms Telemetry Under Worst-Case Reverse Crowd Burst (4G LTE, B=500, Trial 1)", fontweight="bold", y=0.995)
-    plt.tight_layout(rect=[0, 0, 1, 0.97])
+    fig.legend(
+        handles_shared,
+        labels_shared,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.996),
+        ncol=3,
+        frameon=True,
+        framealpha=0.95,
+        fontsize=9.1,
+        columnspacing=1.0,
+        handlelength=1.8,
+        borderpad=0.35,
+        labelspacing=0.25,
+    )
+
+    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.885], h_pad=0.75)
     out_file = os.path.join(figures_dir, "fig_workload_100ms_cpu_ram_5way.png")
-    plt.savefig(out_file, dpi=300)
+    plt.savefig(out_file, dpi=300, facecolor="#ffffff")
     plt.close()
     print(f"[plotter] Saved {out_file}")
 
