@@ -1,0 +1,11 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: kbj
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Producer Service (NodePort) -> host, used by harness/loadgen.py
+      - containerPort: 30080
+        hostPort: 30080
+        listenAddress: "127.0.0.1"
+        protocol: TCP

@@ -1,0 +1,160 @@
+# Data infrastructure (step 2). Runs on the external Docker network "kind" so pods in the
+# kind cluster can reach kafka-N, schema-registry and the databases by container name.
+#   pods / containers : kafka-1:9092, kafka-2:9092, kafka-3:9092, schema-registry:8081,
+#                       db-source:5432, db-sink:5432
+#   harness (WSL host): localhost:19091..19093, localhost:8081, localhost:5433 (source),
+#                       localhost:5434 (sink), localhost:9090 (Prometheus)
+name: kbj
+
+x-kafka-env: &kafka-env
+  CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m"
+
+x-kafka-health: &kafka-health
+  # TCP check only. The previous kafka-broker-api-versions.sh check started a JVM (inheriting
+  # KAFKA_HEAP_OPTS) every 5 s per broker and destabilised KRaft (DEBUGLOG.md 2026-11-04).
+  test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9092"]
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 10s
+
+x-pg-health: &pg-health
+  test: ["CMD-SHELL", "pg_isready -U kbj -d $${POSTGRES_DB}"]
+  interval: 3s
+  timeout: 3s
+  retries: 30
+
+services:
+  kafka-1:
+    image: apache/kafka:4.3.1
+    container_name: kafka-1
+    hostname: kafka-1
+    restart: unless-stopped
+    ports: ["19091:19091"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:19091
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:9092,EXTERNAL://localhost:19091
+    healthcheck: *kafka-health
+
+  kafka-2:
+    image: apache/kafka:4.3.1
+    container_name: kafka-2
+    hostname: kafka-2
+    restart: unless-stopped
+    ports: ["19092:19092"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 2
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:9092,EXTERNAL://localhost:19092
+    healthcheck: *kafka-health
+
+  kafka-3:
+    image: apache/kafka:4.3.1
+    container_name: kafka-3
+    hostname: kafka-3
+    restart: unless-stopped
+    ports: ["19093:19093"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 3
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:19093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:9092,EXTERNAL://localhost:19093
+    healthcheck: *kafka-health
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:8.3.1
+    container_name: schema-registry
+    hostname: schema-registry
+    restart: unless-stopped
+    ports: ["8081:8081"]
+    depends_on:
+      kafka-1: {condition: service_healthy}
+      kafka-2: {condition: service_healthy}
+      kafka-3: {condition: service_healthy}
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka-1:9092,PLAINTEXT://kafka-2:9092,PLAINTEXT://kafka-3:9092
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 3
+      SCHEMA_REGISTRY_HEAP_OPTS: "-Xms256m -Xmx256m"
+    healthcheck:
+      # cp-schema-registry 8.x ships without curl/wget; use bash /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081 && printf 'GET /subjects HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  db-source:
+    image: postgres:16
+    container_name: db-source
+    hostname: db-source
+    restart: unless-stopped
+    ports: ["5433:5432"]
+    environment:
+      POSTGRES_USER: kbj
+      POSTGRES_PASSWORD: kbj
+      POSTGRES_DB: sdm
+    volumes:
+      - ../scenarios/migrations/baseline_source.sql:/docker-entrypoint-initdb.d/01-baseline.sql:ro
+    healthcheck: *pg-health
+
+  db-sink:
+    image: postgres:16
+    container_name: db-sink
+    hostname: db-sink
+    restart: unless-stopped
+    ports: ["5434:5432"]
+    environment:
+      POSTGRES_USER: kbj
+      POSTGRES_PASSWORD: kbj
+      POSTGRES_DB: sdm_replika
+    volumes:
+      - ../scenarios/migrations/baseline_sink.sql:/docker-entrypoint-initdb.d/01-baseline.sql:ro
+    healthcheck: *pg-health
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.10.0
+    container_name: kafka-exporter
+    depends_on:
+      kafka-1: {condition: service_healthy}
+      kafka-2: {condition: service_healthy}
+      kafka-3: {condition: service_healthy}
+    command:
+      - --kafka.server=kafka-1:9092
+      - --kafka.server=kafka-2:9092
+      - --kafka.server=kafka-3:9092
+      - --refresh.metadata=5s
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    container_name: prometheus
+    restart: unless-stopped
+    ports: ["9090:9090"]
+    depends_on: [kafka-exporter]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+networks:
+  default:
+    name: kind
+    external: true

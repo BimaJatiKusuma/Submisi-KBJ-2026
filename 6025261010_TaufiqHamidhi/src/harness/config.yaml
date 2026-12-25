@@ -1,0 +1,58 @@
+# Harness configuration. All durations live here (CLAUDE.md section 4); nothing is hard-coded.
+# Run timings locked after the pilot (step 8, 2026-11-10, results/pilot.md): observe 600 s
+# >= 2 x the largest measured value (V1b mixed-version window ~194 s).
+
+seed: 20261104
+
+durations_s:
+  reset_max: 180
+  warmup: 180
+  observe: 600
+  drain_max: 300
+  deploy_gap: 180        # V4: gap between producer and consumer rollouts (DEPLOY_GAP_S)
+
+load:
+  rate_per_s: 10
+  max_in_flight: 64      # thread pool size; requests are open-loop on a fixed schedule
+  timeout_s: 30
+
+endpoints:
+  producer_url: http://localhost:30080/api/pegawai
+  kafka_bootstrap: localhost:19091,localhost:19092,localhost:19093
+  schema_registry: http://localhost:8081
+  prometheus: http://localhost:9090
+  db_source: postgresql://kbj:kbj@localhost:5433/sdm
+  db_sink: postgresql://kbj:kbj@localhost:5434/sdm_replika
+
+kafka:
+  topic: pegawai.events
+  partitions: 3
+  replication_factor: 3
+  consumer_group: pegawai-replika
+  subject: pegawai.events-value
+
+replicas:
+  producer: 3
+  consumer: 3
+
+sampling:
+  lag_interval_s: 5      # same as the Prometheus scrape interval
+  pods_interval_s: 2     # pod list for log followers and the mixed-version window
+
+guards:
+  # Wall clock vs monotonic clock drift that marks a run invalid (host sleep/hibernate pauses
+  # the WSL VM; on resume the wall clock jumps forward while monotonic time does not).
+  clock_drift_max_ms: 5000
+  # Pre-run check: measure drift over a quiet window and refuse to start if the VM is being paused
+  # periodically (~2.7 s every ~33 s seen 2026-11-09). Window > freeze period so one is not missed.
+  # A healthy host drifts ~10 ms. precheck_s: 0 disables the check.
+  precheck_s: 45
+  precheck_drift_max_ms: 500
+
+detection:
+  lag_threshold: 100     # "lag > 100 for 30 s" signal (CLAUDE.md section 9)
+  lag_sustain_s: 30
+
+k8s:
+  context: kind-kbj
+  namespace: kbj

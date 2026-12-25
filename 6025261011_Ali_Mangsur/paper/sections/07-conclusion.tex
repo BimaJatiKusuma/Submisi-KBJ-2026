@@ -1,0 +1,11 @@
+\section{Conclusion}
+
+This study evaluated pre-runtime job grouping and multi-output quantile regression ($p95$) across 309,037 completed jobs from the MIT Supercloud dataset \cite{samsi2021, li2022ai}. Four findings follow:
+\begin{enumerate}
+    \item \textit{Pre-Runtime Job Grouping Improves Allocation Accuracy:} Grouped models beat unclustered baselines on paired Wilcoxon tests ($p < 0.001$), consistent with prior workload segmentation work \cite{oztop2025, enes2023}. Cluster-conditioned CatBoost reaches $1.330 \times 10^6$ composite pinball loss and 13.81\% host RAM under-prediction. Two-tier LightGBM holds GPU VRAM under-prediction to 5.56\%, near the 5.0\% nominal rate at $\tau = 0.95$.
+    \item \textit{Asymmetric Quantile Objectives Prevent Mean-Regression Under-Allocation:} Standard MSE regression centers bounds near conditional averages and misses 53.39\% of host RAM peaks. Pinball loss at $\tau = 0.95$ sets upper-tail safety bounds \cite{gomez2026}.
+    \item \textit{Startup Telemetry Resolves GPU Memory Uncertainty:} Adding telemetry from the first five minutes reduces GPU VRAM under-prediction by 72.7\% over static metadata in hierarchical LightGBM (20.39\% to 5.56\%) and by 71.2\% in baseline LightGBM (to 5.88\%) \cite{acun2026}.
+    \item \textit{Recoverable Memory Capacity under Slurm Trace Replay:} Slurm trace replay shows 36.43\% to 57.11\% lower requested RAM at $\alpha = 1.00$ across the tested risk levels. Multiplying CatBoost Paradigm~B predictions by 1.15 matches user request safety (9.98\% vs.~10.03\% OOM risk) while saving 35.86\% of requested RAM \cite{zacarias2023, brewer2025}.
+\end{enumerate}
+
+Next steps include adding stratified conformal calibration \cite{choi2026} on the validation set to maintain coverage under workload drift \cite{nunes2025}. We also plan to evaluate 60-second startup windows and test Slurm plugins for runtime memory resizing across other HPC clusters.

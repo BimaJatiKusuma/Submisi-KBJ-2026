@@ -1,0 +1,139 @@
+\section{Evaluation and Experimental Results}
+
+We evaluate the framework on 309,037 completed jobs from the MIT Supercloud (TX-Gaia) dataset \cite{samsi2021}. The evaluation proceeds in four steps: (1) pre-runtime clustering validity across 18 static features, (2) concurrent $\tau = 0.95$ multi-output prediction across all 12 model configurations, (3) targeted ablations examining job grouping, early telemetry, and MSE point regression, and (4) Slurm trace replay simulation of the OOM-risk and memory-slack frontier.
+
+\subsection{Job Grouping Results}
+
+Pre-runtime clustering segments jobs before dispatch using only static scheduler parameters. Table~\ref{tab:clustering_metrics} summarizes internal validity indices for K-Means (evaluated on 25,000-job subsamples), Agglomerative Ward and Average linkage (20,000-job subsamples), and HDBSCAN (30,000-job subsamples).
+
+\begin{table}[!t]
+\caption{Clustering Metrics Across Three Algorithms ($N = 309{,}037$ Jobs).}
+\label{tab:clustering_metrics}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method \& Configuration} & \textbf{Silhouette} & \textbf{DBI} & \textbf{Imbalance Ratio} & \textbf{Evaluation Outcome} \\
+\midrule
+K-Means ($k=5$) & 0.4954 & 0.8040 & $4,937 : 1$ & Overly coarse partition \\
+K-Means ($k=8$) & 0.5326 & 0.5356 & $60,845 : 1$ & Moderate separation \\
+\textbf{\boldmath K-Means ($k=10$)} & \textbf{0.5565} & \textbf{0.4193} & {\boldmath $60,202 : 1$} & \textbf{Selected partition} \\
+K-Means ($k=15$) & 0.6584 & 0.4795 & $44,978 : 1$ & Cluster fragmentation \\
+K-Means ($k=20$) & 0.7046 & 0.4608 & $44,148 : 1$ & Excessive micro-clusters \\
+\midrule
+Agglomerative Ward ($k=10$) & 0.5755 & 0.3303 & $2,974 : 1$ & High $\mathcal{O}(N^2)$ scaling cost \\
+Agglomerative Average ($k=5$) & 0.9466 & 0.0380 & $7,493 : 1$ & Single-cluster chaining \\
+HDBSCAN ($mcs=50, ms=20$) & 0.9613 & 0.2195 & $58 : 1$ & 86 clusters (4.90\% noise) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+K-Means with $k=10$ reaches a Silhouette score of 0.5565 and a DBI of 0.4193 across all 309,037 jobs without noise exclusions. Each competing method fails on a structural constraint:
+\begin{itemize}
+    \item \textit{Agglomerative Average Chaining:} Average linkage reaches a 0.9466 Silhouette score, yet 14,985 of 20,000 sampled jobs merge into one cluster alongside small residual groups of 1 to 2 jobs.
+    \item \textit{HDBSCAN Fragmentation:} With $mcs=50$ and $ms=20$, HDBSCAN forms 86 clusters and discards 4.90\% of jobs as noise. Those exclusions reduce sample density for per-cluster training.
+    \item \textit{Agglomerative Ward Memory Limit:} Ward linkage attains a 0.3303 DBI, but its $\mathcal{O}(N^2)$ distance matrix cannot execute across 309,037 rows in standard workstation RAM.
+\end{itemize}
+
+The ten K-Means clusters align with physical machine queues. Clusters 0, 1, 2, and 4 hold CPU jobs and multi-partition runs, while Clusters 5 and 9 isolate GPU workloads on \texttt{gaia} and mixed CPU/GPU nodes \cite{li2022ai}. Clusters 3, 6, 7, and 8 each contain fewer than 50 jobs (93 jobs total, or 0.03\%) from multi-thousand-core runs and test queues. Paradigm~C trains per-cluster models on the six Tier-2 clusters (308,944 jobs, 99.97\%) and caps Tier-1 jobs at requested hardware limits.
+
+\subsection{Multi-Output Quantile Predictive Performance}
+
+Model evaluation uses 61,808 test jobs held out after training and validation, including 14,135 GPU runs. Each model outputs $\tau = 0.95$ predictions for \texttt{p95\_cpu\_util}, \texttt{p95\_rss\_kb}, \texttt{p95\_gpu\_util}, and \texttt{p95\_gpu\_mem\_mib}. Table~\ref{tab:overall_perf} lists the results across all 12 configurations.
+
+\begin{table*}[!t]
+\caption{Overall Model Performance, Wilcoxon Signed-Rank Significance Tests, and Operational Impact ($N = 61,808$ Test Jobs).}
+\label{tab:overall_perf}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Paradigm / Configuration} & \textbf{Mean Pinball} & \textbf{Mean QCP} & \textbf{Mean UPR} & \textbf{RAM UPR} & \textbf{VRAM UPR} & \textbf{Wilcoxon vs Base} & \textbf{Slack Ratio} & \textbf{OOM Risk} \\
+\midrule
+LightGBM & Baseline (Global Unclustered) & $1.732 \times 10^6$ & 76.87\% & 23.13\% & 27.98\% & 5.88\% & Ref (Baseline) & 49.20\% & 27.98\% \\
+LightGBM & Paradigm B (Conditioned) & $1.841 \times 10^6$ & 84.29\% & 15.71\% & 29.31\% & 7.52\% & $p = 0.8734$ (NS) & 46.48\% & 29.31\% \\
+LightGBM & \textbf{Paradigm C (Two-Tier Hybrid)} & {\boldmath $1.494 \times 10^6$} & 71.99\% & 28.01\% & 29.64\% & {\boldmath $5.56\%$} & {\boldmath $p < 0.001$} \textbf{(***)} & 46.88\% & 29.64\% \\
+\midrule
+XGBoost & Baseline (Global Unclustered) & $1.576 \times 10^6$ & 81.12\% & 18.88\% & 27.70\% & 7.37\% & Ref (Baseline) & 49.74\% & 27.70\% \\
+XGBoost & Paradigm B (Conditioned) & $1.596 \times 10^6$ & 82.77\% & 17.23\% & 27.35\% & 7.07\% & $p < 0.001$ (***) & 50.08\% & 27.35\% \\
+XGBoost & Paradigm C (Two-Tier Hybrid) & $1.859 \times 10^6$ & 77.33\% & 22.67\% & 33.34\% & 9.32\% & $p < 0.001$ (***) & 44.97\% & 33.34\% \\
+\midrule
+CatBoost & Baseline (Global Unclustered) & $1.437 \times 10^6$ & 75.94\% & 24.06\% & 20.15\% & 20.23\% & Ref (Baseline) & 53.73\% & 20.15\% \\
+CatBoost & \textbf{Paradigm B (Conditioned)} & {\boldmath $1.330 \times 10^6$} & 81.25\% & 18.75\% & {\boldmath $13.81\%$} & 18.17\% & {\boldmath $p < 0.001$} \textbf{(***)} & 55.86\% & {\boldmath $13.81\%$} \\
+CatBoost & Paradigm C (Two-Tier Hybrid) & $1.799 \times 10^6$ & 63.96\% & 36.04\% & 40.00\% & 18.76\% & $p < 0.001$ (***) & 42.31\% & 40.00\% \\
+\midrule
+LightGBM & Control 1: Mean Regression (MSE) & $2.322 \times 10^6$ & 51.08\% & 48.92\% & 53.39\% & 25.59\% & $p < 0.001$ (***) & 23.24\% & 53.39\% \\
+LightGBM & Control 2: Scheduler-Only Ablation & $1.637 \times 10^6$ & 82.34\% & 17.66\% & 28.63\% & 20.39\% & $p < 0.001$ (***) & 52.22\% & 28.63\% \\
+LightGBM & Control 3: Early-Telemetry-Only & $1.682 \times 10^6$ & 87.10\% & 12.90\% & 21.81\% & 11.29\% & $p < 0.001$ (***) & 54.90\% & 21.81\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:overall_perf} and Fig.~\ref{fig:pinball_loss} show different accuracy patterns across tree families and grouping designs. Cluster-conditioned CatBoost (Paradigm~B) achieves the lowest composite pinball loss ($1.330 \times 10^6$) and 13.81\% host RAM under-prediction, down from 20.15\% in its baseline model.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_paradigm_comparison_pinball_loss.pdf}
+\caption{Composite pinball loss across nine quantile models and three grouping designs.}
+\label{fig:pinball_loss}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_coverage_and_upr_safety.pdf}
+\caption{Host RAM (RSS) and GPU memory (VRAM) under-prediction rates relative to the 5.0\% nominal target.}
+\label{fig:upr_safety}
+\end{figure}
+
+Two-tier LightGBM (Paradigm~C) achieves $1.494 \times 10^6$ composite pinball loss and holds GPU VRAM under-prediction to 5.56\%, near the 5.0\% quantile target (Fig.~\ref{fig:upr_safety}). Uncalibrated RAM under-prediction remains between 13.81\% and 40.00\% across all models, because workload memory sizes shift between the first-half 2021 training set and the September test set \cite{nunes2025}.
+
+Two-sided Wilcoxon signed-rank tests across the 61,808 test jobs verify that differences between CatBoost Paradigm~B, LightGBM Paradigm~C, and their respective unclustered baselines are statistically significant ($p < 0.001$), whereas LightGBM Paradigm~B exhibits no significant composite pinball difference relative to baseline ($p = 0.8734$). Bootstrap resampling over 1,000 iterations produces narrow 95\% confidence intervals around test coverage; for example, Mean QCP under LightGBM Paradigm~B lies within $[84.03\%, 84.53\%]$.
+
+\subsection{Analysis Addressing Research Sub-Questions}
+
+\subsubsection{Impact of Job Grouping on Accuracy and Safety (Sub-Question 2)}
+Cluster grouping affects accuracy and safety differently across model families:
+\begin{itemize}
+    \item \textit{Paradigms B and C:} Adding cluster identity in CatBoost (Paradigm~B) lowers composite pinball loss by 7.4\% ($1.437 \times 10^6$ to $1.330 \times 10^6$) and lowers host RAM under-prediction by 31.5\% ($p < 0.001$). Per-cluster routing in LightGBM (Paradigm~C) holds GPU VRAM under-prediction at 5.56\%.
+    \item \textit{Small-Cluster Overfitting:} Local models fit unstable splits on clusters under 60 jobs. Routing Tier-1 jobs to 100\% of requested limits avoids unstable GPU predictions on sparse groups, though XGBoost and CatBoost still lose RAM accuracy on smaller cluster subsets (33.34\% and 40.00\% RAM UPR).
+\end{itemize}
+
+\subsubsection{Contribution of Five-Minute Telemetry (Sub-Question 3)}
+Fig.~\ref{fig:triangular_ablation} compares three feature sets inside baseline LightGBM:
+\begin{itemize}
+    \item \textit{Scheduler-Only (15 static features):} Reaches 28.63\% RAM UPR and 8.52\% CPU UPR, with 20.39\% GPU VRAM UPR because Slurm scripts omit runtime deep learning buffer sizes \cite{li2022ai, acun2026}.
+    \item \textit{Early-Telemetry-Only (22 dynamic features):} Uses startup GPU memory traces (\texttt{gmem\_max\_5m}, \texttt{gmem\_slope\_5m}) to reach 11.29\% VRAM UPR and 87.10\% Mean QCP.
+    \item \textit{Full Hybrid (37 combined features):} Combining scheduler fields with startup telemetry lowers GPU VRAM UPR to 5.88\% in baseline LightGBM (71.2\% below static metadata) and 5.56\% in LightGBM Paradigm~C (72.7\% below static metadata) \cite{acun2026}.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_rq4_triangular_ablation.pdf}
+\caption{Feature ablation comparing static metadata (15 inputs), 5-minute telemetry (22 inputs), and combined features (37 inputs) in LightGBM.}
+\label{fig:triangular_ablation}
+\end{figure}
+
+\subsubsection{Comparison Between Mean and Quantile Regression}
+Fig.~\ref{fig:mean_vs_quantile} contrasts symmetric Mean Squared Error (MSE) regression (\texttt{Control 1}) against $\tau = 0.95$ quantile estimation. Minimizing squared residuals estimates the conditional mean $\mathbb{E}[Y|X]$ near the center of the distribution \cite{gomez2026}. Under right-skewed HPC demand, MSE under-allocates 53.39\% of test jobs on host RAM and 67.58\% on GPU compute utilization. Over half of active jobs thus receive insufficient memory bounds \cite{newaz2023, zacarias2023}. Pinball loss at $\tau = 0.95$ weights under-predictions 19 times higher than over-predictions, which lowers under-allocation risk \cite{gomez2026}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_rq3_mean_vs_quantile_disaster.pdf}
+\caption{Under-prediction rates of symmetric MSE point regression (\texttt{Control 1}) versus asymmetric $\tau = 0.95$ quantile regression.}
+\label{fig:mean_vs_quantile}
+\end{figure}
+
+\subsection{Operational Scheduling Simulation and Pareto Efficiency Frontier}
+
+To evaluate Objective~4, predicted memory limits are tested via Slurm trace replay simulation \cite{brewer2025}. In the test corpus, static Slurm user requests leave an average of 62.37\% of reserved host memory unused (Slack Ratio), while 10.03\% of completed jobs exceed nominal memory requests under soft host tolerances \cite{zacarias2023}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig6_hpc_tradeoff_pareto_curve.pdf}
+\caption{Operational Slurm trace replay trade-off curve sweeping safety multiplier $\alpha \in [0.85, 1.40]$ between OOM risk and memory slack ratio.}
+\label{fig:pareto_curve}
+\end{figure}
+
+Sweeping a multiplicative safety factor $\alpha \in [0.85, 1.40]$ over predicted RAM allocations traces an empirical trade-off curve between memory slack and OOM exceedance risk (Fig.~\ref{fig:pareto_curve}). At the unscaled $\alpha = 1.00$ setting, quantile configurations reduce statically requested host memory capacity by 36.43\% to 57.11\%, accompanied by OOM risks of 13.81\% to 33.34\% across the traced Pareto models (and up to 40.00\% across all nine quantile configurations in Table~\ref{tab:overall_perf}). Applying an $\alpha = 1.15$ multiplier to CatBoost Paradigm~B reduces simulated OOM exceedance to 9.98\% (matching the 10.03\% empirical user baseline) while reducing requested memory capacity by 35.86\%.

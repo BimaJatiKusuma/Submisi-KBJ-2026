@@ -1,0 +1,5 @@
+group,n,mean,median,p10,p90,alert_rate
+0) normal,9711,0.0379,0.0007,0.0,0.0343,0.0289
+1) novel (tidak ada di train),3750,0.2467,0.0338,0.0,0.895,0.2411
+2) langka di train (<100 baris),2243,0.12,0.0026,0.0,0.6262,0.1333
+3) umum di train (>=100 baris),6840,0.9715,0.9997,0.9384,0.9999,0.9898

@@ -1,0 +1,140 @@
+\section{Research Methodology}
+
+The experimental pipeline consists of four sequential stages: (1) Data Extraction, (2) Job Grouping, (3) Multi-Output Quantile Prediction, and (4) Model Evaluation. Fig.~\ref{fig:workflow} summarizes the workflow from raw records through scheduler simulation.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.18cm,
+  box/.style={
+    rectangle, rounded corners=2.5pt, draw=black!85, fill=blue!6,
+    align=center, font=\fontsize{7.2pt}{8.6pt}\selectfont, inner sep=3pt, text width=6.8cm,
+    minimum height=0.52cm
+  },
+  hdr/.style={
+    align=center, font=\bfseries\fontsize{7.4pt}{8.8pt}\selectfont, inner sep=1pt,
+    text=black!90
+  },
+  grp/.style={
+    draw=black!70, dashed, rounded corners=3.5pt,
+    inner xsep=5pt, inner ysep=4pt, fill=gray!3
+  },
+  arr/.style={->, >=Stealth, thick, black!85}
+]
+
+% ================= 01. DATA EXTRACTION =================
+\node[hdr] (A0) {01. DATA EXTRACTION};
+\node[box, below=0.14cm of A0] (A1) {Slurm Accounting Logs, 10\,s CPU, \& 100\,ms GPU Telemetry};
+\node[box, below=of A1] (A2) {Filter: Runtime $\ge 300$\,s and Exit State \texttt{COMPLETED}};
+\node[box, below=of A2] (A3) {Unified Feature Dataset (309,037 Jobs, 37 Inputs, 4 Targets)};
+
+% ================= 02. JOB GROUPING =================
+\node[hdr, below=0.58cm of A3] (B0) {02. JOB GROUPING};
+\node[box, below=0.14cm of B0] (B1) {Pre-Runtime Matrix (18 Static Submission Features)};
+\node[box, below=of B1] (B2) {Algorithm Evaluation (K-Means, Ward, Average, HDBSCAN)};
+\node[box, below=of B2] (B3) {Selected Partition: K-Means ($k=10$) \& Tier Thresholding};
+
+% ================= 03. MULTI-OUTPUT QUANTILE PREDICTION =================
+\node[hdr, below=0.58cm of B3] (C0) {03. MULTI-OUTPUT QUANTILE PREDICTION};
+\node[box, below=0.14cm of C0] (C1) {Split (60\% Train, 20\% Val, 20\% Test)};
+\node[box, below=of C1] (C2) {Models: 3 GBDTs $\times$ 3 Paradigms + 3 Experimental Controls};
+\node[box, below=of C2] (C3) {Quantile Inference at $\tau=0.95$ (CPU, RAM, GPU Util, VRAM)};
+
+% ================= 04. MODEL EVALUATION =================
+\node[hdr, below=0.58cm of C3] (D0) {04. MODEL EVALUATION};
+\node[box, below=0.14cm of D0] (D1) {Statistical Testing (Wilcoxon Signed-Rank, 1,000 Bootstrap CIs)};
+\node[box, below=of D1] (D2) {Predictor Ablation (Scheduler Static vs. 5-Min Telemetry)};
+\node[box, below=of D2] (D3) {Slurm Trace Replay Simulation (OOM Risk vs. Slack Ratio)};
+
+% ================= GROUP BOUNDING BOXES =================
+\begin{pgfonlayer}{background}
+  \node[grp, fit=(A0)(A3)] (G1) {};
+  \node[grp, fit=(B0)(B3)] (G2) {};
+  \node[grp, fit=(C0)(C3)] (G3) {};
+  \node[grp, fit=(D0)(D3)] (G4) {};
+\end{pgfonlayer}
+
+% ================= INTERNAL ARROWS =================
+\draw[arr] (A1) -- (A2);
+\draw[arr] (A2) -- (A3);
+\draw[arr] (B1) -- (B2);
+\draw[arr] (B2) -- (B3);
+\draw[arr] (C1) -- (C2);
+\draw[arr] (C2) -- (C3);
+\draw[arr] (D1) -- (D2);
+\draw[arr] (D2) -- (D3);
+
+% ================= INTER-GROUP ARROWS =================
+\draw[arr] (G1.south) -- (G2.north);
+\draw[arr] (G2.south) -- (G3.north);
+\draw[arr] (G3.south) -- (G4.north);
+
+\end{tikzpicture}
+\caption{Four-stage workflow from data extraction to Slurm trace replay.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Stage 1: Data Extraction and Target Construction}
+
+\subsubsection{Slurm Accounting Logs and Time-Series Telemetry}
+Source records come from the MIT Supercloud system, which pairs Slurm accounting logs with 10-second CPU/RAM measurements and 100-millisecond \texttt{nvidia-smi} GPU traces \cite{samsi2021, tang2022}. Early hardware polling captures initial data staging and kernel memory allocation before full execution completes \cite{li2022ai, acun2026}.
+
+\subsubsection{Selection Criteria}
+Two deterministic criteria filter the 395,914 released job records \cite{samsi2021}:
+\begin{itemize}
+    \item \textit{Minimum Duration:} Only jobs running for at least 300 seconds ($\ge 5$ minutes) are retained, ensuring every record spans the startup telemetry observation window.
+    \item \textit{Normal Completion:} Only jobs terminating with exit state \texttt{COMPLETED} (\texttt{state == 3}) are included. Aborted, cancelled, timed-out, OOM-terminated, or node-failed jobs are excluded because terminated runs yield truncated resource trajectories.
+\end{itemize}
+
+\subsubsection{Combined Feature Dataset}
+Filtering retains 309,037 completed jobs: 77.21\% are CPU-only tasks (238,594 jobs) and 22.79\% are GPU-accelerated workloads (70,443 jobs), reflecting the mixed AI and scientific workload composition of TX-Gaia \cite{li2022ai}. Only 8 completed CPU runs have zero rows in the early 300-second window and are retained via training-median imputation in Stage~3. From each job trace, Stage~1 extracts static submission parameters, startup telemetry summaries over $t \le 300$\,s, and full-run 95th-percentile ground truth peaks, yielding 37 core predictive inputs and 4 targets within a 62-column intermediate master table.
+
+\subsection{Stage 2: Job Grouping}
+
+\subsubsection{Pre-Runtime Feature Matrix}
+To avoid target leakage during clustering, job grouping uses 18 static submission attributes known before job launch \cite{oztop2025}: 6 log-transformed capacity descriptors (\texttt{nodes\_alloc}, \texttt{cpus\_req}, \texttt{mem\_req\_tres}, \texttt{gpu\_count\_req}, \texttt{cpu\_per\_node}, and \texttt{mem\_per\_cpu}) plus 12 one-hot encoded indicators for \texttt{partition}, \texttt{constraints}, and \texttt{job\_type}. All features are normalized via standard $Z$-score scaling prior to distance calculation.
+
+\subsubsection{Clustering Algorithm Comparison}
+Three unsupervised clustering families are compared:
+\begin{itemize}
+    \item \textit{Partition-based:} K-Means with \texttt{k-means++} initialization for $k \in \{5, 8, 10, 15, 20\}$ across three random seeds (42, 123, 999).
+    \item \textit{Connectivity-based:} Agglomerative Hierarchical Clustering using Ward linkage ($k \in \{5, 8, 10, 15, 20\}$) and Average linkage on deterministic 20,000-job subsamples.
+    \item \textit{Density-based:} HDBSCAN across minimum cluster sizes (\texttt{min\_cluster\_size} $\in \{30, 50\}$) and minimum samples (\texttt{min\_samples} $\in \{5, 10, 20\}$) on 30,000-job subsamples.
+\end{itemize}
+
+\subsubsection{Cluster Selection and Routing Tiers}
+We evaluate cluster partitions using the Silhouette score, Davies--Bouldin index (DBI), Calinski--Harabasz (CH) index, size imbalance ratio, and seed stability \cite{enes2023, oztop2025}. On 25,000-job validation subsamples, K-Means with $k=10$ (seed 42) forms a balanced partition. Four clusters fall below 60 jobs (Clusters 3, 6, 7, and 8, each with under 50 runs) and correspond to large multi-node jobs or test queues. Local trees fit poorly on such small groups, so the routing rule assigns $308{,}944$ jobs (99.97\%) to six Tier-2 major clusters and sends the remaining $93$ Tier-1 jobs (0.03\%) to requested hardware limits.
+
+\subsection{Stage 3: Multi-Output Quantile Prediction}
+
+\subsubsection{Chronological Split}
+To prevent temporal data leakage, all 309,037 jobs are ordered strictly by submission timestamp (\texttt{time\_submit}) rather than partitioned randomly:
+\begin{itemize}
+    \item \textit{Training set:} First 60\% (185,422 jobs; January--June 2021).
+    \item \textit{Validation set:} Middle 20\% (61,807 jobs; June--September 2021).
+    \item \textit{Test set:} Final 20\% (61,808 jobs; September--October 2021, including 14,135 active GPU runs).
+\end{itemize}
+The validation split serves as a mid-year reference partition; all quantile models fit directly on the training set using fixed hyperparameters without early stopping or conformal recalibration.
+
+\subsubsection{Model Training Matrix}
+Three Gradient Boosted Decision Tree (GBDT) algorithms (LightGBM 4.7.0, XGBoost 3.2.0, and CatBoost 1.2.10) are evaluated using four independent single-target quantile estimators wrapped via \texttt{MultiOutputRegressor} across three grouping paradigms \cite{hou2022}:
+\begin{itemize}
+    \item \textit{Baseline (Unclustered):} A single global model trained on the 37 core inputs without cluster labels.
+    \item \textit{Paradigm B (Cluster-Conditioned):} A global model that appends cluster identity (\texttt{selected\_cluster\_id}) as an integer predictor input (38 total features).
+    \item \textit{Paradigm C (Two-Tier Hierarchical Hybrid):} Tier-2 clusters use separate per-cluster models, while Tier-1 jobs fall back to 100\% of requested hardware limits.
+\end{itemize}
+This setup produces nine quantile models and three LightGBM controls: a Mean Regression model trained with Mean Squared Error (MSE), a Scheduler-Only model with 15 static features, and an Early-Telemetry-Only model with 22 dynamic features.
+
+\subsubsection{Asymmetric Quantile Objective}
+Each model predicts the 95th percentile ($\tau = 0.95$) for CPU utilization (\texttt{p95\_cpu\_util}), host RAM (\texttt{p95\_rss\_kb}), GPU compute utilization (\texttt{p95\_gpu\_util}), and GPU memory (\texttt{p95\_gpu\_mem\_mib}). Pinball loss weights under-predictions 19 times more heavily than over-predictions, which sets upper-tail limits directly without fixed safety multipliers \cite{gomez2026}.
+
+\subsection{Stage 4: Model Evaluation}
+
+\subsubsection{Statistical Evaluation}
+Models are assessed using composite pinball loss ($\tau = 0.95$), Quantile Coverage Probability (QCP, nominal target 95\%), Under-Prediction Rate (UPR, nominal risk target 5\%), MAE, and WAPE. Pairwise significance relative to unclustered baselines is evaluated using two-sided Wilcoxon signed-rank tests over paired test errors across all 61,808 jobs, supplemented with 95\% confidence intervals from 1,000 bootstrap resamples. Note that composite pinball loss averages four heterogeneous target units directly and is numerically dominated by kilobyte-scale RAM residuals, making per-target UPR reporting essential.
+
+\subsubsection{Predictor Source Ablation}
+Predictive contributions are measured across three feature sets within LightGBM: (1) Scheduler Metadata only (15 static inputs), (2) Early Telemetry only (22 dynamic inputs), and (3) Hybrid Fusion (37 combined inputs).
+
+\subsubsection{Slurm Trace Replay Simulation}
+Operational memory recovery is measured via Slurm trace replay simulation across test records \cite{brewer2025}. Varying a multiplicative safety factor $\alpha \in [0.85, 1.40]$, the simulation tracks the Pareto trade-off between OOM risk ($y_{\text{ram}} > \alpha \cdot \hat{y}_{\text{ram}}$) and idle memory waste (\textit{Slack Ratio}), quantifying recoverable RAM capacity relative to static user requests \cite{zacarias2023}.

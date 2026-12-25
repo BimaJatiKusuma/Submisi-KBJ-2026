@@ -1,0 +1,3 @@
+id_job,cluster_id,nodes_alloc,cpus_req,mem_req_tres,gpu_count_req,partition,constraints,job_type,model,runtime,p95_cpu_util,p95_rss_kb,p95_gpu_util,p95_gpu_mem_mib
+89088753360246,7,1,1,4000.0,0.0,xeon-p8,xeon-p8,OTHER,,360,0.0,1600.0,,
+50349238163645,7,1,1,4000.0,0.0,xeon-p8,xeon-p8,OTHER,,360,0.0,1684.0,,

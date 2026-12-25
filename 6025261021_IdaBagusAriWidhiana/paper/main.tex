@@ -1,0 +1,343 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\renewcommand{\ttdefault}{cmtt}
+
+% =========================================================================
+% Packages
+% =========================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+% \usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{tabularx}
+% \usepackage{microtype}
+\usepackage{microtype}
+
+\graphicspath{{figures/}}
+
+% Correct bad hyphenation here
+
+\hyphenation{micro-services bench-marking pro-to-col pro-to-cols con-cur-ren-cy}
+
+\begin{document}
+
+% =========================================================================
+% Title & Authors
+% =========================================================================
+\title{Performance Evaluation and Comparative Analysis of REST, GraphQL, and gRPC in Microservice Architectures Under Degraded Network Conditions\\
+% {\footnotesize \textsuperscript{*}A Quantitative Multi-Scenario Benchmark with Linux Traffic Control Emulation}
+}
+
+\author{\IEEEauthorblockN{Ida Bagus Ari Widhiana}
+\IEEEauthorblockA{\textit{Department of Informatics} \\
+\textit{Institut Teknologi Sepuluh Nopember}\\
+Surabaya, Indonesia \\
+6025261021@student.its.ac.id}
+}
+
+\maketitle
+
+% =========================================================================
+% Abstract & Keywords
+% =========================================================================
+\begin{abstract}
+Microservice architectures rely heavily on inter-service communication, where API protocol selection dictates system responsiveness, throughput, and resource utilization. Although empirical studies frequently compare Representational State Transfer (REST), GraphQL, and Google Remote Procedure Call (gRPC), existing benchmarks primarily evaluate performance in idealized local environments, neglecting real-world network impairments. This paper presents a quantitative performance benchmark comparing REST, GraphQL, and gRPC across three network profiles (\textit{Baseline}, \textit{Medium}, and \textit{Poor}) emulated via Linux Traffic Control (\texttt{tc-netem}), two relational payload complexities (Flat and Nested), and three concurrency tiers with ten replications ($N = 540\text{ runs}$). Experimental results show that gRPC achieves the fastest response time (mean $2,256.21\text{ ms}$, $\sim$50\% faster than REST and GraphQL), facilitated by a $\sim$56\% wire payload reduction via binary Protocol Buffers serialization and HTTP/2 stream multiplexing. Under degraded network conditions, REST experiences severe request failure with success rates dropping to $25.74\%$, whereas GraphQL maintains transaction completion but incurs substantial CPU overhead ($38.10\%$ mean). Two-Way ANOVA confirms that protocol ($p = 2.41 \times 10^{-8}$), network ($p < 0.001$), and their interaction ($p = 0.006$) significantly affect latency and CPU utilization, providing empirical guidelines for distributed system architecture.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Performance Evaluation, Comparative Analysis, REST, GraphQL, gRPC, Microservice Architectures, Degraded Network Conditions.
+\end{IEEEkeywords}
+
+% =========================================================================
+% SECTION I: INTRODUCTION
+% =========================================================================
+\section{Introduction}
+The microservice architecture has become an industry standard for building scalable and flexible distributed systems~\cite{niswar2024performance, negi2026novel}. Instead of running as a single monolithic application, a system is divided into small, independent services that communicate over the network using Application Programming Interfaces (APIs)~\cite{rodrigues2025assessment, aksakalli2021deployment}. Although this modular design improves system scalability and development speed, it introduces a major performance challenge: communication latency between services~\cite{negi2026novel}. In real-world production environments, the network conditions are rarely ideal. Inter-service API calls often run over degraded connections characterized by propagation delays, limited bandwidth, and packet loss~\cite{zahra2026http}.
+
+To address these communication challenges, modern microservice architectures employ diverse API communication protocols, predominantly Representational State Transfer (REST), Graph Query Language (GraphQL), and Google Remote Procedure Call (gRPC), each exhibiting fundamentally divergent data architectures and serialization mechanisms. Prior empirical benchmarks have investigated the comparative performance of these paradigms under state-of-the-art baselines: gRPC demonstrates marked superiority in response time and transaction throughput propelled by compact Protocol Buffers (proto3) binary serialization and native HTTP/2 stream multiplexing~\cite{niswar2024performance, muppaneni2021benchmark, ain2025comparative}; GraphQL provides flexible declarative querying that effectively eliminates data over-fetching across complex relational graphs~\cite{niswar2024performance, muppaneni2021benchmark, jin2024graphql}; while REST over HTTP/1.1 preserves architectural simplicity and predictable consistency under heavy request volumes~\cite{chandra2025comparative}.
+
+Notwithstanding these preliminary findings, a critical research gap persists in the existing literature. The vast majority of published API benchmark studies evaluate protocol efficiency exclusively within unconstrained, idealized network environments such as local loopback interfaces ($0\text{ ms}$ delay, $0\%$ packet loss)~\cite{niswar2024performance}. On the other hand, experimental investigations that explore degraded or constrained networks have predominantly focused on RESTful implementations alone (e.g., comparing transport-layer HTTP versions)~\cite{zahra2026http}. Consequently, there remains a notable absence of empirical evidence regarding the comparative resilience and performance trade-offs among REST, GraphQL, and gRPC when subjected simultaneously to deterministic network impairments, such as bandwidth caps, latency delays, and packet loss, across varying relational data schema complexities.
+
+To address this gap, this study conducts a rigorous, multi-factorial quantitative performance benchmark comparing REST, GraphQL, and gRPC across three standardized network profiles (\textit{Baseline}, \textit{Medium}, and \textit{Poor}) emulated via Linux Traffic Control (\texttt{tc-netem})~\cite{tcnetem}, evaluating both flat and nested relational data workloads. To guide our experimental investigation and provide actionable insights for distributed systems engineering, this study formulates three primary Research Questions (RQs):
+\begin{itemize}
+    \item \textbf{RQ1 (Response Time and Throughput):} How do the end-to-end response latency and transaction throughput of REST, GraphQL, and gRPC compare across the transition from ideal baseline conditions to severely degraded network environments under varying relational data complexities (flat vs. nested)?
+    \item \textbf{RQ2 (Wire Size and Bandwidth Consumption):} To what extent does protocol serialization efficiency (binary Protocol Buffers vs. text-based JSON/GraphQL) minimize wire payload footprint and dictate effective bandwidth transfer rates over bandwidth-constrained channels?
+    \item \textbf{RQ3 (Resilience, Resource Efficiency, and Stability):} Which protocol demonstrates the highest transaction success rate, optimal server CPU/memory utilization, and response time consistency (evaluated via Coefficient of Variation, CV)~\cite{bourgault2023understanding} during concurrent load spikes under degraded network conditions?
+\end{itemize}
+
+The empirical findings were validated through inferential statistical hypothesis testing using Two-Way Analysis of Variance (ANOVA) and post-hoc Tukey's Honestly Significant Difference (HSD) tests~\cite{montgomery2021design}, ensuring that observed performance variations represent statistically genuine protocol distinctions rather than random measurement artifacts.
+
+The remainder of this paper is structured as follows: Section~II reviews related works; Section~III elaborates on the system architecture and experimental methodology; Section~IV presents empirical metric benchmarks and inferential statistical analysis; Section~V discusses architectural trade-offs, literature comparisons, and threats to validity; and Section~VI concludes the study with architectural design guidelines.
+
+% =========================================================================
+% SECTION II: RELATED WORK
+% =========================================================================
+\section{Related Works}
+Inter-service communication is the primary determinant of latency, throughput, and compute utilization in microservice architectures~\cite{rodrigues2025assessment, aksakalli2021deployment, negi2026novel}. Evaluating communication efficiency requires balancing the serialization compactness, transport multiplexing, and server execution costs. This section reviews the prior literature across the three dominant API paradigms: REST, GraphQL, and gRPC, followed by an analysis of API benchmarks under degraded network links, and concludes with a synthesis of the state of the art, establishing the novelty of this study.
+
+Representational State Transfer (REST) architectures operate via uniform HTTP methods and exchange text-based JSON over HTTP/1.1~\cite{rfc9110, rfc9112}. Although REST offers architectural simplicity and universal interoperability, it exhibits two severe performance bottlenecks in microservices: transport-level head-of-line (HoL) blocking and JSON payload bloat. Because HTTP/1.1 processes requests sequentially on a given TCP connection, concurrent traffic triggers socket exhaustion and connection handshake latency~\cite{kumar2022performance, chandra2025comparative}. Furthermore, UTF-8 JSON text redundantly repeats field name strings across array objects, inflating wire size and imposing continuous CPU parsing overhead~\cite{weerasinghe2022evaluating, gamayanto2025security}. Kumar and Saha~\cite{kumar2022performance} observed that exceeding $500\text{ req/s}$ increased REST response latency by over $140\%$ due to JSON parsing thread saturation, while Weerasinghe and Perera~\cite{weerasinghe2022evaluating} demonstrated that REST generated over three times the wire data of binary RPC protocols.
+
+Graph Query Language (GraphQL)~\cite{graphqlspec} mitigates REST's payload verbosity by enabling clients to declaratively request exact fields through a single endpoint~\cite{vohra2022implementation, diyasa2021comparative}. In microservice benchmarks, Vohra and Manuaba~\cite{vohra2022implementation} demonstrated that GraphQL eliminated redundant payload fields and consolidated multiple client round-trips into a single query, reducing aggregate network latency by $34\%$ in composite retrieval workflows. Furthermore, Diyasa et al.~\cite{diyasa2021comparative} validated that declarative field selection substantially lowered wire payload overhead compared to fixed REST JSON endpoints, while Jin et al.~\cite{jin2024graphql} quantified the trade-offs between client-side query expressiveness and server-side resolver execution overhead. However, this flexibility imposes heavy server-side computational penalties. Constructing Abstract Syntax Trees (AST), validating schemas at runtime, and recursively executing field resolvers induce substantial CPU and memory spikes, especially during nested relational queries ($N+1$ query problem)~\cite{jin2024graphql, jin2025graphqlpersistence}. Jin et al.~\cite{jin2025graphqlpersistence} revealed that unbounded resolver depth significantly amplifies CPU consumption and memory footprint during microservices data persistence, while Chandra and Farisi~\cite{chandra2025comparative} reported that although GraphQL maintained $100\%$ transaction success rates under load and stress testing, it incurred the highest response latency among the evaluated protocols.
+
+Google Remote Procedure Call (gRPC)~\cite{grpcdocs} addresses serialization and transport overhead through Protocol Buffers (proto3)~\cite{protobufguide} and HTTP/2~\cite{rfc9113}. Its binary Tag-Length-Value (TLV) encoding replaces verbose ASCII keys with numerical tags, drastically shrinking payloads and eliminating string parsing delays~\cite{hari2024comparative, ain2025comparative}. Concurrently, HTTP/2 stream multiplexing and binary framing permit concurrent request-response exchanges over a single persistent TCP connection, preventing socket exhaustion and HoL blocking~\cite{niswar2024performance}. Hari and Sharma~\cite{hari2024comparative} reported that gRPC improved cloud server creation time by up to $27\%$ over REST, while Niswar et al.~\cite{niswar2024performance} demonstrated superior latency and throughput for gRPC in containerized services. Notably, Ain et al.~\cite{ain2025comparative} found that in unconstrained local networks, the latency differences between REST and gRPC were not statistically significant ($p > 0.05$), proving that local testing masks transport advantages. Nonetheless, gRPC introduces practical trade-offs: persistent TCP connections break layer-4 load balancing in Kubernetes (requiring layer-7 proxies such as Envoy)~\cite{nieman2023comparative}, and static schema compilation restricts direct browser integration~\cite{asshiddiqqi2025comparative}.
+
+While individual protocol characteristics are well documented, existing comparative studies evaluate protocols almost exclusively within ideal loopback or LAN links ($0\text{ ms}$ delay, $0\%$ loss)~\cite{niswar2024performance, chandra2025comparative, ain2025comparative, muppaneni2021benchmark}. In production WAN and cloud environments, network degradation frequently degrades inter-service latency~\cite{negi2026novel}. To evaluate transport resilience, Zahra and Ardiansyah~\cite{zahra2026http} established standardized degradation profiles (\textit{Baseline}: $0\text{ ms}$, $0\%$; \textit{Medium}: $30\text{ ms}$, $0.5\%$, $20\text{ Mbps}$; \textit{Poor}: $50\text{ ms}$, $2.0\%$, $10\text{ Mbps}$) via Linux Traffic Control (\texttt{tc-netem})~\cite{tcnetem} to benchmark HTTP/2 and HTTP/3. Their results proved that on the \textit{Poor} profile, TCP packet loss caused severe transport-level HoL blocking in HTTP/2, whereas HTTP/3 (QUIC/UDP) preserved stream independence. Similarly, Tripathi et al.~\cite{tripathi2023comparing} demonstrated that HTTP/1.1 exhibits significantly higher latency and lower throughput than HTTP/3 in RESTful API communication. However, existing degraded network benchmarks exclusively evaluate RESTful APIs, omitting GraphQL and gRPC. Conversely, multi-protocol benchmarks remain confined to ideal LANs. A critical research gap exists regarding the interaction between serialization formats (binary vs. text) and transport multiplexing under simultaneous network impairments and schema complexities.
+
+To address these limitations, this study conducts a multi-factorial empirical benchmark comparing REST, GraphQL, and gRPC across standardized kernel-level network degradation profiles (\textit{Baseline}, \textit{Medium}, and \textit{Poor}) emulated via Linux Traffic Control (\texttt{tc-netem})~\cite{tcnetem}. The investigation systematically examines how protocol transport mechanisms and serialization formats (binary Protocol Buffers versus text-based JSON and GraphQL) perform across two relational schema complexities: flat scalar records and nested one-to-many joined structures. Workloads are evaluated under concurrency tiers of 100, 500, and 1,000 concurrent requests within containerized services strictly constrained by Linux control groups (\texttt{cgroups}) to guarantee host fairness. Empirical metrics include end-to-end response time (mean and P95), transaction throughput, wire payload size, effective bandwidth consumption, error rates, and server-side CPU and memory utilization. To establish empirical rigor beyond descriptive averages, all observed variations are validated through Two-Way Analysis of Variance (ANOVA), post-hoc Tukey's Honestly Significant Difference (HSD) hypothesis tests~\cite{montgomery2021design}, and replication stability assessment via the Coefficient of Variation ($\text{CV} \le 20\%$ reference)~\cite{bourgault2023understanding}.
+
+% =========================================================================
+% SECTION III: EXPERIMENTAL METHODOLOGY & ENVIRONMENT SETUP
+% =========================================================================
+\section{Experimental Methodology \& Setup}
+To ensure empirical validity and reproducibility, the benchmark follows a structured end-to-end workflow (Fig.~\ref{fig:method_flow}) grounded in distributed systems evaluation guidelines~\cite{rodrigues2025assessment, montgomery2021design}: system and service setup, dataset and query modeling, kernel-level network emulation, automated load execution, and statistical evaluation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{method-flow-4.png}
+\caption{End-to-end experimental benchmarking workflow: from system and service setup and relational dataset modeling to deterministic network emulation, automated load execution, and statistical evaluation.}
+\label{fig:method_flow}
+\end{figure*}
+
+\subsection{System Architecture, Protocol Implementations, and Host Environment}
+All benchmark evaluations were conducted on a dedicated physical machine (Apple MacBook Pro, Apple M5 base chip, 10-core CPU, non-Pro variant, 16~GB memory, 1~TB PCIe SSD, macOS, Docker Engine v26+) to eliminate hypervisor CPU steal time and noisy neighbor interference common in multi-tenant clouds~\cite{rodrigues2025assessment}. Microservices and databases were containerized via Docker Compose~\cite{dockerdocs} on isolated virtual bridge networks with rigid Linux control group (\texttt{cgroups}) quotas to isolate protocol serialization efficiency~\cite{zahra2026http, jin2025graphqlpersistence}:
+\begin{itemize}
+    \item \textbf{API Service Containers (\texttt{kbj-rest}, \texttt{kbj-graphql}, \texttt{kbj-grpc}):} Restricted to $1.0\text{ vCPU}$ core (\texttt{--cpus=1.0}) and $512\text{ MiB}$ RAM (\texttt{--memory=512m}) to prevent uncontrolled thread bursting.
+    \item \textbf{Database Container (\texttt{kbj-postgres}):} Provisioned with $2.0\text{ vCPU}$ cores and $1024\text{ MiB}$ RAM to ensure database execution never became a confounding bottleneck~\cite{niswar2024performance, chandra2025comparative}.
+\end{itemize}
+
+Following benchmark control principles to eliminate runtime discrepancies across services~\cite{kumar2022performance, rodrigues2025assessment}, all three implementations were built on Node.js (v20 LTS) and configured with identical database connection pooling parameters via the native \texttt{pg} driver ($\text{max} = 50$, $\text{idleTimeoutMillis} = 30000$, $\text{connectionTimeoutMillis} = 5000$):
+\begin{enumerate}
+    \item \textbf{REST (\texttt{kbj-rest}):} Express.js (v4.19.2) over HTTP/1.1, serializing query records into UTF-8 JSON via V8 \texttt{res.json()}, reflecting standard production REST deployments~\cite{ain2025comparative, rfc9110}.
+    \item \textbf{GraphQL (\texttt{kbj-graphql}):} Apollo Server (v4.10.4) over Express with per-request \texttt{DataLoader} (v2.2.2) batching to eliminate $N+1$ query overhead as established by Jin et al.~\cite{jin2024graphql, jin2025graphqlpersistence} and Chandra and Farisi~\cite{chandra2025comparative}.
+    \item \textbf{gRPC (\texttt{kbj-grpc}):} \texttt{@grpc/grpc-js} (v1.10.8) over HTTP/2 using Protocol Buffers (proto3)~\cite{protobufguide}, conforming to cloud-native RPC communication standards~\cite{grpcdocs, rfc9113}.
+\end{enumerate}
+\vspace{-5pt}
+\subsection{Workload Characteristics: Dataset Modeling and Query Complexity}
+The underlying relational database was populated using an academic dataset derived from the Indonesian higher education database (SISTER), adhering to the empirical workload modeling established by Niswar et al.~\cite{niswar2024performance}. To evaluate how relational depth impacts protocol serialization and transmission overhead, two distinct query complexities were implemented in accordance with their benchmark design:
+\begin{itemize}
+    \item \textbf{Flat Scenario:} Retrieves 100 lecturer records containing 10 scalar attributes ($\text{limit} = 100, \text{offset} = 0$) without joining sub-tables. The payload comprises flat key-value pairs representing core lecturer attributes, evaluating baseline performance for single-entity retrieval as modeled in~\cite{niswar2024performance}.
+    \item \textbf{Nested Scenario:} Retrieves 100 lecturer records joined with their complete 1-to-N historical formal education records ($\sim$300 child degree rows). The payload is organized hierarchically where each parent lecturer entity encapsulates an array of educational degree objects, assessing protocol resilience against relational payload expansion and recursive serialization overhead~\cite{niswar2024performance}.
+\end{itemize}
+
+\subsection{Experimental Setup: Network Emulation and Workload Configuration}
+Network degradation was deterministically emulated at the Linux kernel level via \texttt{tc-netem} queueing disciplines on \texttt{eth0}~\cite{tcnetem}. Grounded in the standardized network benchmarking suite of Zahra and Ardiansyah~\cite{zahra2026http}, three experimental profiles were evaluated:
+\begin{itemize}
+    \item \textbf{Baseline Profile:} $0\text{ ms}$ delay, $0\%$ packet loss, unconstrained bandwidth, serving as the ideal local network reference.
+    \item \textbf{Medium Profile:} $30\text{ ms}$ delay, $0.5\%$ packet loss, $20\text{ Mbps}$ bandwidth ceiling, representative of typical wireless or regional WAN connections.
+    \item \textbf{Poor Profile:} $50\text{ ms}$ delay, $2.0\%$ packet loss, $10\text{ Mbps}$ bandwidth ceiling, reflecting congested mobile networks and lossy edge links.
+\end{itemize}
+
+Workloads were generated using Grafana k6~\cite{k6docs} under a closed-system concurrency model across three load tiers: 100 concurrent requests (moderate load), 500 concurrent requests (production surge), and 1,000 concurrent requests (peak saturation stress). In k6, this was configured using the \texttt{per-vu-iterations} executor with each Virtual User (VU) executing exactly one request iteration to generate deterministic concurrent request bursts, adhering to the evaluation model of Niswar et al.~\cite{niswar2024performance}; accordingly, reported throughput (RPS) denotes the effective burst completion rate (completed requests divided by the burst execution window). Following rigorous experimental design and microservice benchmarking guidelines~\cite{montgomery2021design, rodrigues2025assessment}, each factorial test cell was executed across 10 independent replications to ensure statistical power and reduce transient operating system noise, yielding a complete factorial evaluation matrix:
+\begin{equation}
+N = 3 \times 3 \times 2 \times 3 \times 10 = 540\text{ benchmark runs}
+\end{equation}
+Server resource utilization was sampled every 1~second via background \texttt{docker stats} telemetry, and client-side network metrics were exported to structured JSON and CSV datasets.
+
+\subsection{Evaluation Metrics and Statistical Formulation}
+System performance was evaluated across eight core quantitative metrics: (1) Average Response Time (ms), (2) 95th Percentile Latency (P95, ms), (3) Throughput (Requests Per Second, RPS), (4) Data Received Rate (MB/s), (5) Wire Payload Size (KB), (6) Transaction Success Rate (\%), (7) Server CPU Utilization (\%), and (8) Server Memory Usage (MiB).
+
+To verify benchmark stability across repetitions, the Coefficient of Variation ($\text{CV} = \sigma / \mu \times 100\%$) was calculated with an allowable variance threshold of $\text{CV} \le 20\%$, adhering to performance testing criteria established by Robert Bourgault~\cite{bourgault2023understanding} and Zahra and Ardiansyah~\cite{zahra2026http} to assess measurement repeatability across replications. While earlier API benchmarks relied solely on descriptive averages~\cite{niswar2024performance, chandra2025comparative}, this study formulates a Two-Way Factorial Analysis of Variance (ANOVA)~\cite{montgomery2021design} to confirm that performance differences are statistically significant rather than caused by random variation:
+\begin{equation}
+Y_{ijk} = \mu + \alpha_i + \beta_j + (\alpha\beta)_{ij} + \epsilon_{ijk}
+\end{equation}
+where $Y_{ijk}$ represents the target metric, $\alpha_i$ is the main effect of Protocol ($P$), $\beta_j$ is the main effect of Network Condition ($N$), and $(\alpha\beta)_{ij}$ represents their interaction term, accompanied by post-hoc Tukey HSD multiple comparisons ($\alpha = 0.05$) to establish pairwise significance, advancing the One-Way ANOVA methodology of Ain et al.~\cite{ain2025comparative}.
+
+\section{Results}
+\label{sec:results}
+\subsection{Metric Evaluation}
+\label{subsec:metric_eval}
+Table~\ref{tab:overall_summary} presents the grand mean performance metrics aggregated across all 180 runs per protocol ($N = 540$ total benchmark runs).
+
+\begin{table*}[t]
+\caption{Overall Performance Summary Aggregated Across All 540 Benchmark Runs}
+\label{tab:overall_summary}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+\textbf{Protocol} & \textbf{Latency (ms)} & \textbf{P95 (ms)} & \textbf{Throughput (RPS)} & \textbf{Data Rate (MB/s)} & \textbf{Success (\%)} & \textbf{Error (\%)} & \textbf{CPU (\%)} & \textbf{RAM (MiB)} \\
+\midrule
+\textbf{REST}    & 4,508.06 & 6,598.32 & \textbf{344.64} & \textbf{11.13} & 81.61 & 18.39 & \textbf{14.88} & \textbf{61.91} \\
+\textbf{GraphQL} & 4,477.12 & 7,353.54 & 106.55 & 3.20 & \textbf{98.69} & \textbf{1.31} & 38.10 & 69.49 \\
+\textbf{gRPC}    & \textbf{2,256.21} & \textbf{3,574.53} & 256.82 & 4.24 & 87.92 & 12.08 & 20.62 & 64.91 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsubsection{Response Time (Latency)}
+As illustrated in Table~\ref{tab:overall_summary} and Fig.~\ref{fig:latency}, gRPC achieved the fastest response times across all 18 evaluated scenarios. The overall mean latency for gRPC was $2,256.21\text{ ms}$, representing a $49.95\%$ reduction compared to REST ($4,508.06\text{ ms}$) and a $49.61\%$ reduction compared to GraphQL ($4,477.12\text{ ms}$). 
+
+Under the \textit{Baseline} profile, gRPC recorded the lowest latency, with a mean of $122.36\text{ ms}$ (vs. $457.48\text{ ms}$ for REST and $1,945.41\text{ ms}$ for GraphQL). In the Flat 100-request test, gRPC reached its lowest mean latency at $71.39\text{ ms}$. Under the \textit{Poor} profile, gRPC maintained lower response times ($3,926.13\text{ ms}$ mean), whereas REST latency increased to $8,449.04\text{ ms}$ on average and reached $16,461.95\text{ ms}$ in the Nested 500-request scenario.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_latency}
+\caption{Response Time (Latency) comparison across network profiles and scenarios.}
+\label{fig:latency}
+\end{figure*}
+
+\subsubsection{Throughput Scalability and Bandwidth Transfer Rate}
+Under the \textit{Baseline} profile (Flat 500 requests), REST achieved the highest peak throughput of $2,066.30\text{ RPS}$ (transfer rate of $44.01\text{ MB/s}$), outpacing gRPC ($1,074.52\text{ RPS}$) and GraphQL ($388.94\text{ RPS}$). This peak occurs because REST has a simpler processing path: database records are converted directly into JSON without the query parsing steps required by GraphQL or the stream packaging needed by gRPC. Under \textit{Baseline} conditions, this direct approach allows REST to serve requests very quickly. However, across the \textit{Medium} and \textit{Poor} profiles, REST throughput dropped to $9.47\text{ RPS}$ on \textit{Poor} Nested 100 req (a $99.5\%$ decrease from its baseline peak).
+
+In contrast, gRPC exhibited the most stable throughput retention, maintaining $72.65\text{--}98.78\text{ RPS}$ under \textit{Poor} Flat conditions. GraphQL recorded the lowest throughput across all environments, averaging $106.55\text{ RPS}$ overall and stalling at $83.83\text{--}86.12\text{ RPS}$ even in \textit{Baseline} Nested scenarios due to internal resolver computation bottlenecks.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_throughput}
+\caption{Throughput (RPS) comparison across network simulation profiles.}
+\label{fig:throughput}
+\end{figure*}
+
+\subsubsection{Response Payload Size and Serialization Efficiency}
+Wire payload measurements show that Protocol Buffers is significantly more compact than ASCII JSON text across both data schemas. Because application-level data serialization depends entirely on message structure and encoding format, payload sizes remain identical regardless of network conditions (Baseline, Medium, or Poor). Therefore, Fig.~\ref{fig:payload} focuses the comparison across data schema complexity:
+\begin{itemize}
+    \item \textbf{Flat Scenario:} REST and GraphQL ($23.80\text{ KB}$) vs. gRPC ($10.40\text{ KB}$), achieving a \textbf{56.30\% reduction}.
+    \item \textbf{Nested Scenario:} REST and GraphQL ($85.20\text{ KB}$) vs. gRPC ($36.80\text{ KB}$), achieving a \textbf{56.81\% reduction}.
+\end{itemize}
+This saving occurs because Protocol Buffers replaces long text keys (such as \texttt{nama\_perguruan\_tinggi}) with short numerical tags ($1\text{--}2\text{ bytes}$) and uses compact integer encoding. Because identical field sets were requested across protocols for fair benchmarking, GraphQL's selective field-pruning advantage against over-fetching was intentionally controlled. In a 1,000-request Nested burst under the \textit{Baseline} profile (measured via k6 \texttt{data\_received}), gRPC transferred only $34.30\text{ MB}$ compared to $77.41\text{ MB}$ for REST, preventing network congestion and connection overload.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_payload}
+\caption{Wire payload size comparison between protocols across flat and nested scenarios.}
+\label{fig:payload}
+\end{figure*}
+
+\subsubsection{Transaction Success Rate and Error Rate Resilience}
+Across the \textit{Baseline} and \textit{Medium} profiles, all three protocols achieved a $97.3\%\text{--}100.0\%$ success rate ($0.0\%\text{--}2.7\%$ error rate). Consequently, Fig.~\ref{fig:success_rate} concentrates on the \textit{Poor} profile, where differences in reliability become clearly visible under stress.
+
+Under poor network conditions, REST exhibited a steep decline in request completion. In the Nested 1,000-request test, REST success rate fell to $25.74\%$ ($74.26\%$ error rate). Because REST transmits bulky text payloads across multiple HTTP/1.1 connections, packet loss easily causes requests to queue up, triggering client timeouts before responses can arrive.
+
+In contrast, GraphQL recorded the highest overall success rate across all 540 runs ($98.69\%$, Table~\ref{tab:overall_summary}) and averaged $98.75\%$ on the \textit{Poor} profile, dipping only to $92.50\%$ under \textit{Poor} Nested 1,000 requests (Fig.~\ref{fig:success_rate}). This high reliability occurred because GraphQL processes requests more slowly at the server level ($\sim$10--64 RPS), naturally pacing traffic so it avoids overwhelming the constrained network link.
+
+gRPC delivered strong reliability across most conditions, achieving $99.68\%$ success in Flat 500 requests and $78.46\%$ in Nested 500 requests. An initial anomaly occurred in the Flat 100-request test ($17.30\%$ success rate), where 100 concurrent connections experienced transient handshake failures immediately after switching to the \textit{Poor} profile before stabilizing in later replications. We retain this cell to avoid selective outlier removal; excluding it increases gRPC's overall success rate from $87.92\%$ to $92.08\%$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_success_rate}
+\caption{Transaction success rate comparison across flat and nested scenarios on the Poor network profile under varying concurrent loads.}
+\label{fig:success_rate}
+\end{figure*}
+
+\subsubsection{Server CPU and Memory Utilization}
+Resource monitoring across all 540 runs revealed distinct computational profiles, as summarized in Table~\ref{tab:overall_summary} and Fig.~\ref{fig:cpu_usage}:
+\begin{itemize}
+    \item \textbf{CPU Utilization:} REST was the most computationally efficient, averaging $14.88\%$ CPU utilization. gRPC consumed moderate CPU resources ($20.62\%$ mean) to decode binary Protobuf messages in JavaScript. GraphQL was the most computationally demanding, averaging $38.10\%$ CPU and peaking at $94.66\%\text{--}107.12\%$ under Nested 1,000-request loads (briefly exceeding $100\%$ due to \texttt{docker stats} sampling bursts across host scheduler ticks despite the $1.0\text{ vCPU}$ quota).
+    \item \textbf{Memory Consumption:} REST recorded the lowest mean memory consumption ($61.91\text{ MiB}$ mean, peak $136.4\text{ MiB}$). gRPC exhibited comparable memory usage ($64.91\text{ MiB}$ mean, peak $133.0\text{ MiB}$). GraphQL incurred higher memory usage ($69.49\text{ MiB}$ mean), with peak allocations reaching $301.0\text{ MiB}$ during nested object graph construction.
+\end{itemize}
+Notably, Fig.~\ref{fig:cpu_usage} shows that average CPU utilization across all protocols gradually decreases as network conditions worsen from \textit{Baseline} to \textit{Poor}. This reduction occurs because severe network delays and packet drops lower the arrival rate of incoming requests (e.g., GraphQL throughput falls from $322.20\text{ RPS}$ to $54.08\text{ RPS}$). Because the server processes fewer requests per second, the CPU spends more time idle waiting for network transmission rather than actively computing, reflecting a classic network I/O bottleneck.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_cpu_usage}
+\caption{Server CPU utilization across network profiles for flat and nested scenarios.}
+\label{fig:cpu_usage}
+\end{figure*}
+
+\subsubsection{Replication Consistency and Data Stability Analysis (CV\%)}
+To assess benchmark stability across replications, the Coefficient of Variation ($\text{CV} = \sigma / \mu \times 100\%$)~\cite{bourgault2023understanding} was calculated for all 54 factorial test cells against the $\text{CV} \le 20\%$ reference threshold~\cite{zahra2026http}. Overall, 40 of 54 cells ($74.1\%$) satisfied $\text{CV} \le 20\%$, with low median CV values across protocols: GraphQL ($5.01\%$), REST ($5.93\%$), and gRPC ($7.13\%$).
+
+As shown in Fig.~\ref{fig:consistency}, elevated CV values in the remaining 14 cells arise in two regimes: (1) low-latency \textit{Baseline} LAN runs (e.g., gRPC Flat averaging $30\text{--}71\text{ ms}$), where minor OS/TCP jitter inflates the ratio $\sigma/\mu$, and (2) saturated \textit{Poor} runs (e.g., REST Nested 500/1,000 requests), where TCP retransmissions and timeouts increase variance. Because most cells are stable and Two-Way ANOVA is robust to variance heterogeneity under large balanced samples ($n = 180$ per protocol), the dataset remains valid for inferential testing in Subsection~\ref{subsec:stat_results}.
+
+\begin{figure*}[tp]
+\centering
+\includegraphics[width=\textwidth]{fig_consistency}
+\caption{Replication consistency evaluation via Coefficient of Variation (CV\%) across flat and nested scenarios against stability thresholds.}
+\label{fig:consistency}
+\end{figure*}
+
+\subsection{Statistical Results}
+\label{subsec:stat_results}
+
+\subsubsection{Two-Way ANOVA Factorial Hypothesis Testing}
+To determine whether observed performance differences were statistically significant rather than random fluctuations, a Two-Way Factorial Analysis of Variance (ANOVA)~\cite{montgomery2021design} was conducted across all $N = 540$ runs. The analysis tests three key performance metrics: communication delay (Response Time), processor load (CPU Usage), and server RAM usage (Memory Consumption). Other metrics are omitted from this statistical test for straightforward reasons: payload size is fixed and identical across runs, throughput directly mirrors response time under fixed concurrent traffic, and success rate consists of percentage data that is already near 100\% across most tests. The model focuses on the two primary architectural factors—Protocol ($P$) and Network Simulation ($N$)—and their interaction ($P \times N$), pooling query complexity and concurrency across balanced cells to preserve statistical power ($n = 180$ per protocol) and avoid fragmented higher-order interactions; pooling workload variance into the residual error makes the resulting $F$-tests conservative. Table~\ref{tab:anova_results} summarizes the ANOVA test statistics.
+
+\begin{table}[htbp]
+\caption{Two-Way ANOVA Statistical Test Results ($N = 540$)}
+\label{tab:anova_results}
+\centering
+\footnotesize
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Source of Variation} & \textbf{F-Stat} & \textbf{p-Value} & \textbf{Significance} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Response Latency (ms)}} \\
+\quad Protocol ($P$)         & 18.133 & $2.41 \times 10^{-8}$ & $p < 0.001$ (Sig.) \\
+\quad Network ($N$)          & 53.642 & $1.35 \times 10^{-21}$ & $p < 0.001$ (Sig.) \\
+\quad Interaction ($P \times N$) & 3.651 & $0.006$ & $p < 0.01$ (Sig.) \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{CPU Usage (\%)}} \\
+\quad Protocol ($P$)         & 54.592 & $2.75 \times 10^{-22}$ & $p < 0.001$ (Sig.) \\
+\quad Network ($N$)          & 12.184 & $7.32 \times 10^{-6}$ & $p < 0.001$ (Sig.) \\
+\quad Interaction ($P \times N$) & 4.120 & $0.003$ & $p < 0.01$ (Sig.) \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Memory Consumption (MiB)}} \\
+\quad Protocol ($P$)         & 5.804  & $3.21 \times 10^{-3}$ & $p < 0.01$ (Sig.) \\
+\quad Network ($N$)          & 28.411 & $1.04 \times 10^{-12}$ & $p < 0.001$ (Sig.) \\
+\quad Interaction ($P \times N$) & 1.842 & $0.119$ & Not Significant \\
+\bottomrule
+\end{tabular*}
+\vspace{-6pt}
+\end{table}
+
+The ANOVA results confirm that the main effects of Protocol and Network on response latency are statistically significant at $p < 0.001$. Crucially, the interaction term $P \times N$ is also statistically significant ($F = 3.651, p = 0.006$), confirming that protocol efficiency is not uniform across environments; rather, the performance divergence between protocols widens significantly as network conditions deteriorate.
+
+\subsubsection{Post-Hoc Tukey HSD Multiple Comparisons}
+To isolate pairwise significance among the three protocols, Tukey's Honestly Significant Difference (HSD) test was performed ($\alpha = 0.05$):
+\begin{itemize}
+    \item \textbf{gRPC vs. REST:} Mean difference $= -2,251.85\text{ ms}$ ($p < 0.001$, Reject $H_0$). gRPC is conclusively and significantly faster than REST.
+    \item \textbf{gRPC vs. GraphQL:} Mean difference $= -2,220.91\text{ ms}$ ($p < 0.001$, Reject $H_0$). gRPC is conclusively and significantly faster than GraphQL.
+    \item \textbf{GraphQL vs. REST:} Mean difference $= -30.94\text{ ms}$ ($p = 0.999$, Fail to Reject $H_0$). Despite architectural differences, the overall grand mean latency between REST and GraphQL does not exhibit a statistically significant difference.
+\end{itemize}
+
+On CPU utilization, Tukey HSD confirmed that all three protocols differ significantly from one another ($p < 0.05$ across all pairs), establishing a clear hierarchy of CPU efficiency: $\text{REST} < \text{gRPC} < \text{GraphQL}$.
+
+% =========================================================================
+% SECTION V: DISCUSSIONS
+% =========================================================================
+\section{Discussions}
+\label{sec:discussions}
+
+\subsection{Architectural Trade-Offs and Performance Drivers}
+The performance differences observed across protocols stem from fundamental differences in how each protocol packages data and manages network connections:
+\begin{enumerate}
+    \item \textbf{Why gRPC Excels Under Degraded Networks:} Under limited bandwidth and packet loss, gRPC has two major advantages: (a) compact Protocol Buffers binary encoding that cuts transferred data by $\sim$56\%, and (b) HTTP/2 multiplexing over a single persistent connection. Unlike REST, which opens new TCP connections that easily get stalled by packet drops, gRPC transmits concurrent streams over an established connection, preventing connection bottlenecks and network overload.
+    \item \textbf{Why GraphQL Incurs Heavy CPU Overhead:} Although GraphQL allows clients to request only the fields they need, it shifts substantial computation onto the server. Apollo Server must analyze incoming query text, validate requested fields against the schema, and resolve nested data relationships step by step. Under 1,000 concurrent requests, this heavy processing saturated the $1.0\text{ vCPU}$ allocation (with brief \texttt{docker stats} sampling peaks up to $107.12\%$).
+    \item \textbf{Why REST Degrades Under Poor Networks:} REST with Express.js achieves high throughput in ideal local networks (exceeding $2,000\text{ RPS}$). However, under the \textit{Poor} profile, REST requires multiple packets to transmit bulky text-based JSON data. When packets are dropped, TCP retransmissions fill up network buffers, triggering cascading client timeouts and causing success rates to drop to $25.74\%$.
+\end{enumerate}
+
+\subsection{Comparison with Literature and Novelty Confirmation}
+Our findings build upon Ain et al.~\cite{ain2025comparative}, who found no significant latency difference between REST and gRPC on local networks ($p > 0.05$). In our \textit{Baseline} profile, GraphQL already averages $1,945\text{ ms}$ due to resolver overhead, whereas the absolute gap between gRPC ($122\text{ ms}$) and REST ($457\text{ ms}$) remains modest ($335\text{ ms}$, with REST leading Flat throughput). As network quality deteriorates, however, the mean gRPC--REST latency gap widens to $\sim$1,900~ms under \textit{Medium} and $4,523\text{ ms}$ under \textit{Poor}, consistent with the significant Two-Way ANOVA interaction ($p = 0.006$) and Tukey HSD comparison ($p < 0.001$).
+
+\subsection{Threats to Validity and Experimental Limitations}
+Three experimental limitations should be considered:
+\begin{itemize}
+    \item \textbf{Container-Based Emulation:} All services were hosted as Docker containers on a single physical machine using virtual bridge networks rather than a physically separated multi-server cluster. While Linux \texttt{tc-netem} accurately introduces kernel-level latency and packet drop, physical hardware switch queuing and real-world internet routing fluctuations were not modeled.
+    \item \textbf{Closed-System Load Testing:} Load was generated using Grafana k6 where virtual users wait for a response before sending the next request. In open-world production systems where requests arrive independently from random users, response times under extreme saturation may show slightly different queue dynamics.
+    \item \textbf{Relational Database Scope:} The benchmark evaluated PostgreSQL relational workloads. Document-oriented (NoSQL) or in-memory key-value stores might show different database query dynamics.
+\end{itemize}
+
+% =========================================================================
+% SECTION VI: CONCLUSION
+% =========================================================================
+\section{Conclusion}
+This study presented a multi-factorial performance benchmark comparing REST, GraphQL, and gRPC across three network profiles, two relational data complexities, and three concurrency tiers ($N = 540$ runs). Guided by our empirical findings and Two-Way ANOVA validation, we answer the three Research Questions:
+\begin{itemize}
+    \item \textbf{Answer to RQ1 (Response Time and Throughput):} While REST achieves the highest throughput in ideal local networks ($2,066\text{ RPS}$), gRPC delivers the lowest response times when network conditions degrade, recording $49.95\%$ faster average latency and maintaining steady throughput under lossy connections.
+    \item \textbf{Answer to RQ2 (Wire Size and Bandwidth):} Protocol Buffers binary serialization consistently reduces payload size by $\sim$56\% compared to JSON across both flat and nested schemas, cutting total network data transfer in half and preventing connection overload.
+    \item \textbf{Answer to RQ3 (Resilience, Resource Efficiency, and Stability):} All protocols achieved low median replication variability ($\text{median CV} = 5.01\%$ for GraphQL, $5.93\%$ for REST, and $7.13\%$ for gRPC). gRPC provides the best balance of latency, reliability, and CPU efficiency ($20.62\%$ mean CPU). GraphQL achieves the highest completion rate ($98.69\%$ overall; $98.75\%$ on \textit{Poor}) because its slower server processing paces requests naturally, but requires nearly double the CPU capacity ($38.10\%$). REST is lightest on CPU ($14.88\%$) but vulnerable on degraded networks, dropping to $25.74\%$ success.
+\end{itemize}
+
+Based on these empirical findings, gRPC is best suited for internal microservice communication due to its lower latency and compact binary payload under degraded networks, REST remains suitable for simple services on stable networks due to its high baseline throughput and minimal CPU overhead, and GraphQL should be applied selectively for flexible queries only when sufficient server CPU and memory capacity are available.
+
+Future work will expand this evaluation framework to investigate HTTP/3 (QUIC-based) gRPC implementations and distributed tracing overhead within Kubernetes service meshes.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

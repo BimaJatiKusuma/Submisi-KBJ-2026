@@ -1,0 +1,42 @@
+Dual License Notice — 6025261056_MuhammadSaifullahIrfanuddin
+Copyright (c) 2026 Muhammad Saifullah Irfanuddin
+
+This submission uses separate licenses for software source code and academic
+manuscript/result materials, applied solely to this author's directory:
+
+===============================================================================
+1. SOURCE CODE (src/) — GNU General Public License v3.0 (GPL-3.0-or-later)
+===============================================================================
+All source code files inside `src/` are licensed under the GNU General Public
+License, Version 3.0 or (at your option) any later version, to ensure full
+compatibility with the `python-chess` dependency (GPL-3.0+).
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Full license text: https://www.gnu.org/licenses/gpl-3.0.en.html
+
+Baseline Attribution:
+Baseline comparison modules (`chess_stegano.py`, `huffman.py`, `rc4.py`,
+`lsb_multi.py`, `lsb_distributed.py`) originate from ChessEnigma by
+I Kadek Agus Ariesta Putra and Tohari Ahmad (IEEE GECOST 2024).
+
+===============================================================================
+2. PAPER & RESULTS (paper/, results/, README.md, datasets.md)
+   — Creative Commons Attribution 4.0 International (CC BY 4.0)
+===============================================================================
+All manuscript files, LaTeX sources, figures, tables, and benchmark CSV results
+inside `paper/` and `results/` are licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0).
+
+You are free to share and adapt these materials for any purpose, provided that
+appropriate credit is given to the author, a link to the license is provided,
+and any changes are indicated.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
